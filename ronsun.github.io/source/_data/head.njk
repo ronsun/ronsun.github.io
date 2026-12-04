@@ -1,0 +1,20 @@
+{#
+  Bilingual SEO: emit rel="alternate" hreflang tags so search engines
+  understand the zh-Hant <-> en pairing and don't treat them as duplicates.
+  Driven purely by per-post front-matter:
+    - Chinese post: translated_to:   /en/content/....html
+    - English post: translated_from: /content/....html
+  Only pages that declare one of these get the tags; everything else is untouched.
+#}
+{%- if page.translated_to or page.translated_from %}
+  {%- if page.translated_to %}
+    {%- set zh_path = page.path %}
+    {%- set en_path = page.translated_to %}
+  {%- else %}
+    {%- set zh_path = page.translated_from %}
+    {%- set en_path = page.path %}
+  {%- endif %}
+<link rel="alternate" hreflang="zh-Hant" href="{{ full_url_for(zh_path) }}">
+<link rel="alternate" hreflang="en" href="{{ full_url_for(en_path) }}">
+<link rel="alternate" hreflang="x-default" href="{{ full_url_for(zh_path) }}">
+{%- endif %}

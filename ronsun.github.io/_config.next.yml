@@ -4,6 +4,15 @@
 cache:
   enable: true
 
+# Bilingual (zh-Hant <-> en) support.
+# head:     injects rel="alternate" hreflang tags for SEO.
+# postMeta: injects the in-page language switch button.
+# Both are driven only by per-post front-matter (translated_to / translated_from),
+# so posts without those fields are completely unaffected.
+custom_file_path:
+  head: source/_data/head.njk
+  postMeta: source/_data/post-meta.njk
+
 minify: false
 
 scheme: Pisces
@@ -23,6 +32,16 @@ menu:
   archives: /archives/ || fa fa-archive
   tags: /tags/ || fa fa-tags
   sitemap: /sitemap.xml || fa fa-sitemap
+  English: /en/ || fa fa-language
+
+# Menu for English pages (any page under /en/). Not a NexT option: it is read by
+# scripts/bilingual.js, which swaps it in for `menu` on English pages.
+menu_en:
+  home: /en/ || fa fa-home
+  archives: /en/archives/ || fa fa-archive
+  tags: /en/tags/ || fa fa-tags
+  sitemap: /sitemap.xml || fa fa-sitemap
+  中文: / || fa fa-language
 
 menu_settings:
   icons: true
