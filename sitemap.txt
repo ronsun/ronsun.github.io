@@ -1,9 +1,13 @@
-https://ronsun.github.io/content/20250521-manage-log-files-with-nlog.html
-https://ronsun.github.io/content/20250302-ref-value-for-interview.html
+https://ronsun.github.io/en/content/20240122-reuseable-xml-documentation-comments.html
+https://ronsun.github.io/en/categories/index.html
+https://ronsun.github.io/en/tags/index.html
+https://ronsun.github.io/content/20240122-reuseable-xml-documentation-comments.html
 https://ronsun.github.io/content/20260424-readonly-field-defensive-copy-pitfall.html
 https://ronsun.github.io/content/20180131-correctly-re-throw-exception.html
 https://ronsun.github.io/content/20260125-ctor-injection-risk.html
 https://ronsun.github.io/content/20260101-decouple-using-rx-net.html
+https://ronsun.github.io/content/20250521-manage-log-files-with-nlog.html
+https://ronsun.github.io/content/20250302-ref-value-for-interview.html
 https://ronsun.github.io/content/20250114-linq-method-syntax-vs-query-syntax.html
 https://ronsun.github.io/content/20241130-iterator-and-enumerator-in-csharp.html
 https://ronsun.github.io/content/20241006-closure-working-and-pitfalls.html
@@ -11,8 +15,8 @@ https://ronsun.github.io/content/20241003-linq-deferred-execution-and-pitfalls.h
 https://ronsun.github.io/content/20240910-async-for-interview.html
 https://ronsun.github.io/content/20240725-scenarios-for-string-interpolation.html
 https://ronsun.github.io/content/20240716-pitfall-of-nullable-value-type.html
-https://ronsun.github.io/content/20240711-init-only-setters.html
 https://ronsun.github.io/content/20240624-whats-new-in-csharp-9.html
+https://ronsun.github.io/content/20240711-init-only-setters.html
 https://ronsun.github.io/content/20240708-whats-new-in-csharp-12.html
 https://ronsun.github.io/content/20240630-whats-new-in-csharp-11.html
 https://ronsun.github.io/content/20240629-whats-new-in-csharp-10.html
@@ -24,7 +28,6 @@ https://ronsun.github.io/content/20240427-why-access-array-index-constant-time.h
 https://ronsun.github.io/content/20240404-fluent-chain-of-responsibility.html
 https://ronsun.github.io/content/20240324-whats-new-in-csharp-8.html
 https://ronsun.github.io/content/20240203-whats-new-in-csharp-7.html
-https://ronsun.github.io/content/20240122-reuseable-xml-documentation-comments.html
 https://ronsun.github.io/content/20231225-efcore-customize-valueconverter.html
 https://ronsun.github.io/content/20231217-switch-case-variable-scoping.html
 https://ronsun.github.io/content/20231216-consistent-webapi-returns.html
@@ -119,4 +122,3 @@ https://ronsun.github.io/categories/XML/XSD/
 https://ronsun.github.io/categories/C/Packages/
 https://ronsun.github.io/categories/C/NET-Core/
 https://ronsun.github.io/categories/Others/
-https://ronsun.github.io/categories/C/NET/

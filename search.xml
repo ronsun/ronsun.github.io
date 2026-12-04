@@ -3059,7 +3059,66 @@ public class FluentUriBuilder&#123;    /// &lt;summary&gt;    /// &lt;include fi
 ]]></content>
       <categories>
         <category>C#</category>
-        <category>NET</category>
+        <category>.NET</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>客製 .NET 程式碼分析與自動修正</title>
+    <url>/content/20230812-write-roslyn-analyzer-and-code-fix.html</url>
+    <content><![CDATA[.NET 編譯器平台 (Roslyn) 分析器 提供很多有用的程式碼分析規則讓我們更容易維持良好的程式碼品質，但有時候我們會需要自己定義一些規則來符合專案開發規範。官方以及其他網路文章其實已經提供了不少資訊，但因為步驟和說明真的很多，了解起來太花時間，於是想自己來整理一下讓需要的人可以快速走完所有步驟。
+
+
+用 Visual Studio 樣板建立專案
+打開 Visual Studio (這邊用 2022 版來示範)。
+
+File &gt; New &gt; Project，選擇 Analyzer with code fix (.NET Standard) 如下圖：  
+    
+
+
+找不到的話就是沒安裝相關元件，參考官方說明來安裝。  
+
+
+下一步繼續設定名稱路徑等，這邊要注意的是 Framework 選單沒有意義，不管選哪一個建立的方案都是一樣的版本，所以不用費心挑選。
+    
+
+建立完成如下圖，會得到四個專案，詳情參考官方介紹。  
+ 
+
+建立規則並發佈開發與測試從剛剛建立的方案所提供的範本為起點。  
+
+MyRoslynAnalyzer 專案中寫的是主要的程式碼分析規則。
+
+MyRoslynAnalyzer.Test 專案中寫的是測試。
+
+MyRoslynAnalyzer.Package 提供一些製作 NuGet Package 時候所需要的設定與工具。
+
+預設就可以用不需要改。
+
+
+MyRoslynAnalyzer.Vsix 設定為起始專案啟動後會另外開一個 Visual Studio 來套用前面寫的規則。
+
+我會刪掉這個專案。他也是預設就可以用，但會多開一個 Visual Studio，這樣交錯操作對我來說容易搞混，不如單元測試完直接把 NuGet Package 放在自己本機然後用固定的專案測試。但是這個做法是因為我已經建好本機 NuGet 儲存庫了，建立本機 NuGet 儲存庫的方法之前有寫過一篇 在本機上建立 NuGet 儲存庫。
+
+
+
+開發建議
+Hello World 從 官方提供的範例專案 開始看。  
+綜合參考 StyleCopAnalyzers 和 roslyn-analyzers 來進一步學習。  
+**資料夾結構與命名等參考 StyleCopAnalyzers。**這是因為他用編號命名，資料夾結構用規則分類來做，整體專案也比較單純，這對維護來說很方便。  
+**實作細節參考 roslyn-analyzers。**這是因為 StyleCopAnalyzers 畢竟是另外一套工具，他有一些自定義的內容，相較之下參考 roslyn-analyzers 的實作能最大限度的利用內建的物件避免自造輪子或額外依賴另一個套件的物件增加沒必要的複雜度。但是 StyleCopAnalyzers 的資料夾複雜，要找到可以參考的規則還真不太好找，但因為所有規則都會繼承 DiagnosticAnalyzer 類別並加上 DiagnosticAnalyzerAttribute，以這個為進入點就會好找很多。  
+從最簡單的命名規則開始，會比較容易建立信心。  
+**善用 ChatGPT 或 GitHub Copilot 輔助。**AI 在這類很常見的情境上表現得很好，我自己就只用 AI 加預設範例就實作出一些簡單的規則了。
+
+發佈發佈的話就是直接編譯 MyRoslynAnalyzer.Package 並用 Visual Studio 內建的功能來製作 nupkg 檔就好，很方便。       
+結論其實入門不難，但是就是官方文件非常長所以要看很久。  
+參考Overview of source code analysis  
+How to write a Roslyn Analyzer
+Roslyn Analyzer Part 1 - 5  
+roslyn-analyzers  
+StyleCopAnalyzers  
+]]></content>
+      <categories>
+        <category>Others</category>
       </categories>
   </entry>
   <entry>
@@ -3168,6 +3227,85 @@ int* arr = stackalloc int[3] &#123; 1, 3, 5 &#125;;
       </categories>
   </entry>
   <entry>
+    <title>C# 語言特性更新 - C# 8</title>
+    <url>/content/20240324-whats-new-in-csharp-8.html</url>
+    <content><![CDATA[C# 各版本新特性摘要，包含自己的想法與實務上的偏好。
+
+
+唯讀成員 (Readonly members)允許在結構 (struct) 成員上單獨使用 readonly 修飾詞。其中有一些精細的限制，違反的話會有 Warning 或因而無法編譯，所以不用刻意去記。
+預設介面方法 (Default interface methods)介面中可以有預設實作方法，打破以前介面無法實作的限制。主要的優點是讓 API 開發者可以在後續版本上加上新的介面方法而不會造成破壞性變更 (Breakin Changes)，算是方便但是預設介面方法有很多限制，並不是表面上的 “介面中的方法可以有實作內容” 這麼單純，這個之後再另外發文探討。而這個特性除了方便外，也會讓介面和抽象方法之間的界線更為模糊，這時候設計的時候就應該更從物件導向設計的角度來決定兩者的使用時機，而不單單只是看語言特性的差異。  
+擴大模式比對的應用 (More patterns in more places)模式比對從 C# 8 後更新的非常迅速，五花八門琳瑯滿目的很多，如果不是要看變更歷程的話，推薦直接看完整教學：
+
+Pattern matching overview  
+Patterns
+
+switch 運算式 (Switch expressions)讓 switch 語句更精簡，如下範例：
+public enum Color&#123;    Red,    Green,    Blue,    Yellow&#125;public string GetColorHex(Color color)&#123;    return color switch    &#123;        Color.Red =&gt; &quot;#FF0000&quot;,        Color.Green =&gt; &quot;#00FF00&quot;,        Color.Blue =&gt; &quot;#0000FF&quot;,        Color.Yellow =&gt; &quot;#FFFF00&quot;,		// Default        _ =&gt; throw new ArgumentOutOfRangeException(nameof(color), color, null)    &#125;;&#125;
+
+這不只是語法外觀的改變，switch 區塊的主體也變成了運算式 (Expression)，而不是以前的陳述式 (Statement)。
+屬性模式 (Property patterns)、Tuple 模式 (Tuple patterns)、位置模式 (Positional patterns)雖然命名上是 Property patterns，但他的意思不是在 Property 上使用模式比對，而是使用模式比對時可以針對目標型別的屬性來比對。大概就是用一堆符號來表達對屬性的型別、值範圍等判斷，主訴是程式碼的簡潔。  
+Tuple 模式和位置模式依此類推。
+using 宣告 (Using declarations)不同於以往的
+using (var foo = new Foo())&#123;    // Somthing to do&#125;
+
+而改用
+using var foo = new Foo();// Somthing to do
+
+差別在於以往我們要將 using 區塊另外框起來，常常需要處理區塊內宣告的參數在區塊外無法使用的問題，不難但很雜，且經常被迫要把宣告與賦值分開，程式碼就比較亂，差異如下：
+var v1;using (var foo = new Foo())&#123;    v1 = foo.GetV1();&#125;var v2 = v1 * 2;
+
+using var foo = new Foo();// Place only code related to &quot;foo&quot; in this scope to make it disposed ASAP.var v1 = foo.GetV1();var v2 = v1 * 2;
+
+如上範例註解所示，在新的語法中我們不用關心區塊，區塊範圍會在編譯時期決定，但相對的就是要注意 using 宣告的變數應該盡早使用，避免在中間放其他無關程式碼造成實際的 using 區塊太大。
+靜態區域函式 (Static local functions)靜態區域函式能讓我們的區域函式不捕捉外層的變數，但這部分是透過 Warning CS8421 來達到的。  
+區域函式的變數捕捉特性會產生關注點發散到外層方法的副作用，又因為預設會自動捕捉外層的變數導致平常開發時很難確保所需資訊都由參數列提供而不是透過變數捕捉，靜態區域函式的特點可以有效避免這個困擾。
+ref struct 可實作 IDisposable (Disposable ref structs)就字面上的意思，同時也適用 readonly ref struct。
+可為 Null 的參考型別 (Nullable reference types)參考型別本來就可以是 Null，這個特性使得參考型別編譯時被視為不可為 Null，並由編譯器分析是否可能誤用使其值為 null。看起來是在空值判斷這個議題上，透過強制規範迫使開發者嚴格檢視空值情境，如果在已有嚴格規範的專案上使用有錦上添花的效果，但如果現有專案規範與品質不夠或開發習慣不嚴謹，啟用這個特性幫助不大，甚至適得其反讓程式碼風格更不一致。  
+非同步資料流 (Asynchronous streams)雖然名字有 streams 字眼，但他和 Stream 型別無關，是提供非同步迭代的一種特性。 
+如下方範例程式，有幾個關鍵：
+
+async 方法
+回傳 IAsyncEnumerable&lt;T&gt;
+呼叫端迭代時需要在前面加 await 關鍵字，不限定使用 foreach 的情境，在自己操作迭代器的情境也適用如 await using var enumerator = numberGenerator.GetAsyncEnumerator();。
+
+using System;using System.Collections.Generic;using System.Threading.Tasks;class Program&#123;    static async Task Main(string[] args)    &#123;        await foreach (var number in GenerateNumbersAsync(5))        &#123;            Console.WriteLine(number);        &#125;    &#125;    static async IAsyncEnumerable&lt;int&gt; GenerateNumbersAsync(int count)    &#123;        for (int i = 0; i &lt; count; i++)        &#123;            await Task.Delay(1000);            yield return i;        &#125;    &#125;&#125;
+
+上面範例每秒都能回傳一個結果，但以前通常只能等到 GenerateNumbersAsync() 完成再一次回傳如下：
+static async Task&lt;IEnumerable&lt;int&gt;&gt; GenerateNumbersAsync(int count)&#123;    var numbers = new List&lt;int&gt;();    for (int i = 0; i &lt; count; i++)    &#123;        await Task.Delay(1000);        numbers.Add(i);    &#125;    return numbers;&#125;// Doesn&#x27;t work, returns `IEnumerable&lt;Task&lt;int&gt;&gt;` also doesn&#x27;t work.// static async Task&lt;IEnumerable&lt;int&gt;&gt; GenerateNumbersAsync(int count)// &#123;//     for (int i = 0; i &lt; count; i++)//     &#123;//         await Task.Delay(1000);//         yield return i;//     &#125;// &#125;
+
+而根據 ChatGPT 的範例，不使用這個特性要每秒都能回傳一個結果的話，程式碼就會像下面這樣難以閱讀：
+using System;using System.Threading.Tasks;class Program&#123;    static async Task Main(string[] args)    &#123;        await GenerateNumbersAsync(5, async number =&gt;        &#123;            Console.WriteLine(number);            await Task.Delay(1000);        &#125;);    &#125;    static async Task GenerateNumbersAsync(int count, Func&lt;int, Task&gt; processNumber)    &#123;        for (int i = 0; i &lt; count; i++)        &#123;            await processNumber(i);        &#125;    &#125;&#125;
+
+IAsyncDisposable (Asynchronous disposable)如字面上的非同步 dispose，上面的非同步資料流中提到的 IAsyncEnumerable&lt;T&gt; 就繼承自 IAsyncDisposable。
+索引和範圍 (Indices and ranges)用更簡潔的語法表達索引和範圍，提供兩個新的型別 System.Index 和 System.Range，並透過 ^ (倒數) 和 .. (到) 符號來使用。 要注意的是第一個是 0，但倒數第一個是 ^1 。  
+歸納一下規則：
+
+^n 是倒數第 n 個 (即 sequence[sequence.Length - n] 的概念)。
+x..y 是索引 x (包含) 到索引 y (不包含)，省略 x 代表從頭開始。省略 y 代表到底為止。 x 和 y 可以是 ^m 和 ^n 這樣表示。 索引 x 必須小於或等於索引 y，而 ^m 和 ^n 推論成 x 和 y 後亦同。
+
+範例如下：
+string str = &quot;This is a book.&quot;;Index first = 0;Index firstFromEnd = ^1;str[first].Dump(); // Tstr[firstFromEnd].Dump(); // .str[0].Dump(); // Tstr[^1].Dump(); // .Range range = 10..14;Range rangeFromEnd = ^5..^1;str[range].Dump(); // bookstr[rangeFromEnd].Dump(); // bookstr[10..14].Dump(); // bookstr[^5..^1].Dump(); // bookstr[5..^8].Dump(); // isstr[^10..7].Dump(); // isstr[..7].Dump(); // This isstr[10..].Dump(); // book.str[0..^0].Dump(); // This is a book.str[..].Dump(); // This is a book.
+
+雖然正向和倒數可以混用，但不要濫用不然可讀性也會差。
+??= (Null-coalescing assignment)範例：
+message ??= &quot;Default Message&quot;;
+
+同義於
+if (message == null)&#123;    message = &quot;Default Message&quot;;&#125;
+
+非託管結構型別 (Unmanaged constructed types)如果結構只包含非託管型別的屬性時，該結構也是非託管型別。  
+巢狀運算式中的 Stackalloc (Stackalloc in nested expressions)如果 stackalloc 運算式的結果是 Span&lt;T&gt; 或 ReadOnlySpan&lt;T&gt; 就可以不用另外指派給另外一個變數，如下範例：
+Span&lt;int&gt; numbers = stackalloc[] &#123; 1, 2, 3, 4, 5, 6 &#125;;// In earlier version:// Span&lt;int&gt; searchNumbers = stackalloc[] &#123; 2, 4, 6, 8 &#125;;// var idx = numbers.IndexOfAny(searchNumbers);// Now:var idx = numbers.IndexOfAny(stackalloc[] &#123; 2, 4, 6, 8 &#125;);
+
+擴充內插逐字字串 (Enhancement of interpolated verbatim strings)可支援 $@&quot;...&quot; 和 @$&quot;...&quot;，順序不會造成編譯錯誤。
+參考What’s new in C# 8.0 (原文件已經被刪除，這是 Archive 網站的存檔)
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>Language Spec</category>
+      </categories>
+  </entry>
+  <entry>
     <title>責任鏈模式 - Fluent 風格</title>
     <url>/content/20240404-fluent-chain-of-responsibility.html</url>
     <content><![CDATA[一般範例中的責任鏈，負責組合各實作的 Handler 時通常會如下方這樣組合，這樣的做法不管從操作上還是閱讀上都比較不友善：
@@ -3208,65 +3346,6 @@ IHandler chain = new PositiveEvenHandler&#123;    Next = new     &#123;        N
 由於計算元素位址的過程不依賴於陣列的大小，而僅涉及一次計算操作，因此無論索引大小如何，這個操作的時間都是固定的。這就是為什麼說陣列索引的存取時間複雜度是 O(1)，即常數時間複雜度。  
 結論這是個很小的知識點，寫出來比較像是備忘並幫助我理清思緒，而需要回答這個問題時也能比較順暢的回答。 另一方面參考資料中有很多圖文並茂且深入的講解，透過連結記錄起來需要時也能更深入的了解。
 參考How accessing an array element is constant time ?Why does accessing an Array element take O(1) time?Why is Array Access Constant TimeWhy is indexing faster than binary search  
-]]></content>
-      <categories>
-        <category>Others</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>客製 .NET 程式碼分析與自動修正</title>
-    <url>/content/20230812-write-roslyn-analyzer-and-code-fix.html</url>
-    <content><![CDATA[.NET 編譯器平台 (Roslyn) 分析器 提供很多有用的程式碼分析規則讓我們更容易維持良好的程式碼品質，但有時候我們會需要自己定義一些規則來符合專案開發規範。官方以及其他網路文章其實已經提供了不少資訊，但因為步驟和說明真的很多，了解起來太花時間，於是想自己來整理一下讓需要的人可以快速走完所有步驟。
-
-
-用 Visual Studio 樣板建立專案
-打開 Visual Studio (這邊用 2022 版來示範)。
-
-File &gt; New &gt; Project，選擇 Analyzer with code fix (.NET Standard) 如下圖：  
-    
-
-
-找不到的話就是沒安裝相關元件，參考官方說明來安裝。  
-
-
-下一步繼續設定名稱路徑等，這邊要注意的是 Framework 選單沒有意義，不管選哪一個建立的方案都是一樣的版本，所以不用費心挑選。
-    
-
-建立完成如下圖，會得到四個專案，詳情參考官方介紹。  
- 
-
-建立規則並發佈開發與測試從剛剛建立的方案所提供的範本為起點。  
-
-MyRoslynAnalyzer 專案中寫的是主要的程式碼分析規則。
-
-MyRoslynAnalyzer.Test 專案中寫的是測試。
-
-MyRoslynAnalyzer.Package 提供一些製作 NuGet Package 時候所需要的設定與工具。
-
-預設就可以用不需要改。
-
-
-MyRoslynAnalyzer.Vsix 設定為起始專案啟動後會另外開一個 Visual Studio 來套用前面寫的規則。
-
-我會刪掉這個專案。他也是預設就可以用，但會多開一個 Visual Studio，這樣交錯操作對我來說容易搞混，不如單元測試完直接把 NuGet Package 放在自己本機然後用固定的專案測試。但是這個做法是因為我已經建好本機 NuGet 儲存庫了，建立本機 NuGet 儲存庫的方法之前有寫過一篇 在本機上建立 NuGet 儲存庫。
-
-
-
-開發建議
-Hello World 從 官方提供的範例專案 開始看。  
-綜合參考 StyleCopAnalyzers 和 roslyn-analyzers 來進一步學習。  
-**資料夾結構與命名等參考 StyleCopAnalyzers。**這是因為他用編號命名，資料夾結構用規則分類來做，整體專案也比較單純，這對維護來說很方便。  
-**實作細節參考 roslyn-analyzers。**這是因為 StyleCopAnalyzers 畢竟是另外一套工具，他有一些自定義的內容，相較之下參考 roslyn-analyzers 的實作能最大限度的利用內建的物件避免自造輪子或額外依賴另一個套件的物件增加沒必要的複雜度。但是 StyleCopAnalyzers 的資料夾複雜，要找到可以參考的規則還真不太好找，但因為所有規則都會繼承 DiagnosticAnalyzer 類別並加上 DiagnosticAnalyzerAttribute，以這個為進入點就會好找很多。  
-從最簡單的命名規則開始，會比較容易建立信心。  
-**善用 ChatGPT 或 GitHub Copilot 輔助。**AI 在這類很常見的情境上表現得很好，我自己就只用 AI 加預設範例就實作出一些簡單的規則了。
-
-發佈發佈的話就是直接編譯 MyRoslynAnalyzer.Package 並用 Visual Studio 內建的功能來製作 nupkg 檔就好，很方便。       
-結論其實入門不難，但是就是官方文件非常長所以要看很久。  
-參考Overview of source code analysis  
-How to write a Roslyn Analyzer
-Roslyn Analyzer Part 1 - 5  
-roslyn-analyzers  
-StyleCopAnalyzers  
 ]]></content>
       <categories>
         <category>Others</category>
@@ -3364,23 +3443,6 @@ Partition索引不是萬能，當一張表的資料量與查詢範圍夠大時�
       </categories>
   </entry>
   <entry>
-    <title>在 C# 中控制非同步操作的總超時時間</title>
-    <url>/content/20240623-async-batch-timedout.html</url>
-    <content><![CDATA[在之前的專案中，我們遇到了一個情境，在需要處理多個非同步操作，例如多個網絡請求或文件處理時，需要設定一個總和的超時時間，當超過這個時間時，只回傳成功執行的非同步操作結果，並放棄還沒做完的部分。這篇文章會說明如何應對這種特殊需求。
-
-
-問題細節說明對於批次非同步操作，一般有兩種策略：一是使用 Task.WhenAll 在所有操作都完成時繼續；二是使用 Task.WhenAny 在任一操作完成時繼續。但這兩種策略都不能解決這個問題：在特定時間範圍內只處理已完成的操作。
-解決方案使用 Task.WhenAny 搭配一個計時用的 Task 來達到目標。  
-public class AsyncTimeoutExample&#123;    public async Task&lt;List&lt;string&gt;&gt; ProcessTasksWithTimeout(IEnumerable&lt;Task&lt;string&gt;&gt; tasks, TimeSpan timeout)    &#123;        // The key point is the timer task.        var timeoutTask = Task.Delay(timeout);        var taskList = new List&lt;Task&lt;string&gt;&gt;(tasks) &#123; timeoutTask &#125;;        var results = new List&lt;string&gt;();        while (taskList.Count &gt; 0)        &#123;            Task completedTask = await Task.WhenAny(taskList);            // Timed out, stop then return completed results.            if (completedTask == timeoutTask)            &#123;                break;            &#125;            taskList.Remove(completedTask);            if (completedTask is Task&lt;string&gt; resultTask)            &#123;                // A task completed in time.                // Keep the result and continue until timeout or every tasks are completed.                results.Add(await resultTask);            &#125;        &#125;        return results;    &#125;&#125;
-
-結論這個需求其實很特殊，一般情境下不會遇到，但使用一個計時用的 Task 搭配 Task.WhenAny 的策略很有趣，所以記錄一下，供未來參考。
-參考ChatGPT
-]]></content>
-      <categories>
-        <category>C#</category>
-      </categories>
-  </entry>
-  <entry>
     <title>在非同步情境下使用 ConcurrentDictionary</title>
     <url>/content/20240622-concurrent-dictionary.html</url>
     <content><![CDATA[在處理非同步操作時，當多個非同步任務同時操作共享資源時，可能會導致資料不一致。這篇文章將聚焦於如何在非同步情境下使用 ConcurrentDictionary 取代 Dictionary 來解決這些問題。
@@ -3400,6 +3462,23 @@ public class AsyncTimeoutExample&#123;    public async Task&lt;List&lt;string&gt
       <categories>
         <category>C#</category>
         <category>.NET</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>在 C# 中控制非同步操作的總超時時間</title>
+    <url>/content/20240623-async-batch-timedout.html</url>
+    <content><![CDATA[在之前的專案中，我們遇到了一個情境，在需要處理多個非同步操作，例如多個網絡請求或文件處理時，需要設定一個總和的超時時間，當超過這個時間時，只回傳成功執行的非同步操作結果，並放棄還沒做完的部分。這篇文章會說明如何應對這種特殊需求。
+
+
+問題細節說明對於批次非同步操作，一般有兩種策略：一是使用 Task.WhenAll 在所有操作都完成時繼續；二是使用 Task.WhenAny 在任一操作完成時繼續。但這兩種策略都不能解決這個問題：在特定時間範圍內只處理已完成的操作。
+解決方案使用 Task.WhenAny 搭配一個計時用的 Task 來達到目標。  
+public class AsyncTimeoutExample&#123;    public async Task&lt;List&lt;string&gt;&gt; ProcessTasksWithTimeout(IEnumerable&lt;Task&lt;string&gt;&gt; tasks, TimeSpan timeout)    &#123;        // The key point is the timer task.        var timeoutTask = Task.Delay(timeout);        var taskList = new List&lt;Task&lt;string&gt;&gt;(tasks) &#123; timeoutTask &#125;;        var results = new List&lt;string&gt;();        while (taskList.Count &gt; 0)        &#123;            Task completedTask = await Task.WhenAny(taskList);            // Timed out, stop then return completed results.            if (completedTask == timeoutTask)            &#123;                break;            &#125;            taskList.Remove(completedTask);            if (completedTask is Task&lt;string&gt; resultTask)            &#123;                // A task completed in time.                // Keep the result and continue until timeout or every tasks are completed.                results.Add(await resultTask);            &#125;        &#125;        return results;    &#125;&#125;
+
+結論這個需求其實很特殊，一般情境下不會遇到，但使用一個計時用的 Task 搭配 Task.WhenAny 的策略很有趣，所以記錄一下，供未來參考。
+參考ChatGPT
+]]></content>
+      <categories>
+        <category>C#</category>
       </categories>
   </entry>
   <entry>
@@ -3452,56 +3531,6 @@ CallerArgumentExpression attribute diagnosticsusing System;using System.Runtime.
 如上範例，讓 codition 的參數內容 (x &gt; y) 做為 message 的值，方便除錯。  
 結論C# 10 大多是一些比較小的擴展，看起來輕鬆多了。
 參考What’s new in C# 10  
-ChatGPT
-]]></content>
-      <categories>
-        <category>C#</category>
-        <category>Language Spec</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>C# 語言特性更新 - C# 9</title>
-    <url>/content/20240624-whats-new-in-csharp-9.html</url>
-    <content><![CDATA[C# 各版本新特性摘要，包含自己的想法與實務上的偏好。
-
-record (Record types)用更簡潔的語法定義類別，屬於參考型別，可定義可變 (Mutable) 屬性與不可變 (Immutable) 屬性。雖然如此，但 Record 主要目的還是用於不可變屬性的。  
-// The FirstName and the LastName are immutable properties,// whereas the Age is mutable property.public record Person(string FirstName, string LastName)&#123;    public int Age &#123; get; set; &#125;&#125;// Create with immutable properties.var ron = new Person(&quot;Ron&quot;, &quot;Sun&quot;);// Modify the mutable property.ron.Age = 100;
-
-
-Record 支援可變屬性比較像是為了提高支援度，畢竟很多時候一個幾乎都是不可變屬性的 DTO 就是可能包含幾個可變屬性。
-
-還有一些特性：
-
-支援位置語法 (Positional Syntax)，例如：Person ron = new(&quot;Ron&quot;, &quot;Sun&quot;);。  
-實值相等 (Value equality)，當型別相同且所有欄位與屬性都相同時，兩個變數可以用 == 來判定相等，這和一般參考型別不同。
-非破壞性變化 (Nondestructive mutation)，使用 with 關鍵字來複製物件並賦值要變化的內容，例如：Person newRon = ron with &#123; FirstName = &quot;Ron 2.0&quot; &#125;;。
-內建的格式化 (Built-in formatting for display)，透過 ToString() 方法能得到一個預設的格式化字串，例如：Person &#123; FirstName = Ron, LastName = Sun, Age = 0 &#125;。
-繼承的限制 (Inheritance)，Record 之間可以繼承，但 Record 和 class 互相不能繼承。
-
-
-整體看起來除了簡化語法外，另外也想用參考型別來模擬實值型別的特性，來得到兩者的優點。並且提供一些預設特性來達到方便使用的效果，但因為這些設計造成他和一般類別有種非常相似卻又有很多不同的情況，之後需要就 Record 這個主題另外深入探討。
-
-僅供初始化的 Setter (Init only setters)詳見 深入 Init Only Setters。 
-最上層陳述式 (Top-level statements)省略 Prgram 類別和 Main 方法的大部分程式碼。
-
-看起來有點雞肋，實際專案沒甚麼效益，但用 RoslynPad 等工具做實驗時不用再把整個 Main 方法刻出來有比較方便。
-
-更多的模式比對 (Pattern matching enhancements)括號、and、or、not、&gt;、&lt;、= 等，如下綜合範例。
-public static bool IsLetterOrSeparator(this char c) =&gt;    c is (&gt;= &#x27;a&#x27; and &lt;= &#x27;z&#x27;) or (&gt;= &#x27;A&#x27; and &lt;= &#x27;Z&#x27;) or &#x27;.&#x27; or &#x27;,&#x27;;
-
-
-這符號實在太多了，果然還是需要另外開一篇文章詳細介紹。
-
-Performance and interopFit and finish features
-基於 new 關鍵字的推論型別。 Person p = new();InitPerson(new(), &quot;Ron&quot;, &quot;Sun&quot;);// void InitPerson(Person p, string firstName, string lastName)
-static 修飾詞可加在在 lambda 運算式或匿名方法上。
-其他看不太懂的之後再研究。
-
-程式碼產生器的支援結論C# 9 有一些比較新特性衍生出很多可以研究的細節，這篇先概略性的紀錄一下，之後根據特性再另外深究發文。  
-
-已經跟不太上了。
-
-參考What’s new in C# 9.0 (原文件已經被刪除，這是 Archive 網站的存檔)  
 ChatGPT
 ]]></content>
       <categories>
@@ -3582,43 +3611,84 @@ What’s new in C# 11
       </categories>
   </entry>
   <entry>
-    <title>可空的實質型別與其陷阱</title>
-    <url>/content/20240716-pitfall-of-nullable-value-type.html</url>
-    <content><![CDATA[Nullable&lt;T&gt; 是一個很方便的結構，但看似簡單的特性背後卻隱藏一些小陷阱，這些陷阱平時難以發現，但一旦遇到卻很容易讓人感到困惑，這篇文章將解析我遇過的相關情境。
+    <title>C# 語言特性更新 - C# 12</title>
+    <url>/content/20240708-whats-new-in-csharp-12.html</url>
+    <content><![CDATA[C# 各版本新特性摘要，包含自己的想法與實務上的偏好。
 
 
-裝箱與 GetType() 時型別不如預期decimal? d = null;decimal? d2 = 1m;// Type dType = d.GetType(); // ExceptionType d2Type = d2.GetType();d2Type.FullName.Dump(); // System.Decimaltypeof(decimal?).FullName.Dump(); // System.Nullable`1[[System.Decimal, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]
+預設建構子 (Primary constructors)可套用到所有類別與結構。其他建構子可以選擇呼叫預設建構子。
+public class Person(string name, int age)&#123;    public string Name &#123; get; &#125; = name;    public int Age &#123; get; &#125; = age;    // Calling the primary constructor using `this(name, age)` is required.    public Person(string name) : this(name, 0)    &#123;    &#125;&#125;
 
-從上面範例可以看到，兩個變數都是 Nullable&lt;Decimal&gt; 型別，但神奇的是 dType 那一行會拋錯而 d2.GetType() 那一行卻會回傳 Decimal 這個型別；而另一方面直接使用 typeof(decimal?) 卻如預期的回傳 Nullable&lt;Decimal&gt;。  
-根據官方文件 How to identify a nullable value type 一節，這件事得從裝箱 (Boxing) 說起。首先，d2.GetType() 這一行會先轉型成 Object 並引發裝箱，而有值的 Nullable&lt;Decimal&gt; 裝箱的行為實際上是將內部的基礎型別 (Decimal) 的值裝箱，以至於 d2Type 的內容其實是 Decimal。由於本質上是因為裝箱引發的結果，這件事不只會發生在呼叫 GetType() 時，也會在把 Nullable&lt;T&gt; 轉型成 object 而引發裝箱時產生一樣的現象。  
-另外根據 CLR via C# 這本書第19章 Nullable Value Types 中 The CLR Has Special Support for Nullable Value Types 一節的說法，CLR 有針對 Nullable&lt;T&gt; 做特殊處理，因此我們無法透過模仿 Nullable&lt;T&gt; 的設計而寫出一個客製化的型別來達到一樣的特性。  
-更甚至在型別判斷上也會出現類似的誤判：
-decimal? d2 = 1m;(d2 is decimal?).Dump(); // True(d2 is decimal).Dump(); // True
+集合運算式 (Collection expressions)像 List&lt;string&gt; b = [&quot;one&quot;, &quot;two&quot;, &quot;three&quot;]; 這樣的語法能套用到更多 “類集合” 型別，包含陣列、Span&lt;T&gt;、ReadOnlySpan&lt;T&gt;、和其他支援集合初始設定式的型別。  
+另外能像是下面範例這樣透過散佈運算子 (spread element) 來組合集合：
+int[] row0 = [1, 2, 3];int[] row1 = [4, 5, 6];int[] row2 = [7, 8, 9];int[] single = [.. row0, .. row1, .. row2];
 
-因此如果要偵測一個物件是不是 Nullable&lt;T&gt;，就只能靠下面的輔助方法來達成：
-static bool IsNullableType&lt;T&gt;(T instance)&#123;    Type type = typeof(T);    return Nullable.GetUnderlyingType(type) != null;&#125;decimal? d2 = 1m;IsNullableType(d2).Dump(); // TrueIsNullableType(1m).Dump(); // False
+ref readonly 參數 (ref readonly parameters)Default lambda parameters// Default increment to 1var IncrementBy = (int source, int increment = 1) =&gt; source + increment;Console.WriteLine(IncrementBy(5)); // 6Console.WriteLine(IncrementBy(5, 2)); // 7
 
-預期外的推論型別結果搭配三元運算子 (Ternary Operator) 和 Null 聯合運算子 (null-coalescing operators) 使用時， var 的推論型別可能和預期的不一樣。  
-以下面的範例為例：
-decimal? d = null;var x = d.HasValue ? d : 1m; // Nullable&lt;Decimal&gt;var x2 = d ?? 1m; // Decimal
-
-首先三元運算子的部分 var x = d.HasValue ? d : 1m; 其實不太意外畢竟 d 是 Nullable&lt;Decimal&gt; 型別而 1m 的部分是 Decimal，將 x 推論成支援範圍比較廣的 Nullable&lt;Decimal&gt; 很合理。  
-但 Null 聯合運算子部分就令人意外了。 下面提供兩種不同的工具反組譯出來的結果，雖然細節不大一樣，但關鍵點都一樣是因為 Nullable&lt;T&gt;.GetValueOrDefault() 回傳的型別是 T，以至於推論型別只會是 Decimal。  
-// From ILSpyNullable&lt;decimal&gt; d = null;Nullable&lt;decimal&gt; num = d;decimal x2 = (num.HasValue ? num.GetValueOrDefault() : 1m);// From LINQPad 8Nullable&lt;decimal&gt; d = null;decimal x2 = d.GetValueOrDefault (1m);
-
-這邊另外補充一下 ChatGPT 的解釋與參考資料：
+設定任何類型的別名 (Alias any type)可透過 using 關鍵字設定任何型別的別名。
+using System;using IntArray = int[];class Program&#123;    static void Main()    &#123;        IntArray numbers = new int[] &#123; 1, 2, 3, 4, 5 &#125;;        Console.WriteLine(&quot;Array elements:&quot;);        foreach (var number in numbers)        &#123;            Console.WriteLine(number);        &#125;    &#125;&#125;
 
 
-C# 編譯器在推斷三元運算子結果型別時，會考慮兩個操作數的最小共同超類型 (common type) 。如果操作數之一是 Nullable&lt;T&gt; 而另一個是 T，則結果會被推斷為 Nullable&lt;T&gt;，因為 Nullable&lt;T&gt; 可以包含所有 T 的值和一個額外的 null。參考 ?: operator - the ternary conditional operator  
-?? 運算子用於在其左操作數為 null 時返回其右操作數。由於 Nullable&lt;T&gt; 可以被看作兩種狀態(有值和無值)，在運行 ?? 時，如果左操作數是 null，則直接返回右操作數的值類型。參考 ?? and ??&#x3D; operators - the null-coalescing operators
+又是個需要依賴強力的程式碼品質管理機制的特性。
+
+內嵌陣列 (Inline arrays)Runtime 或其他套件開發人員用以提升效能的機制，一般人通常不會用。
+ExperimentalAttribute (Experimental attribute)用 System.Diagnostics.CodeAnalysis.ExperimentalAttribute 來標註實驗性功能，存取時編譯器會出現 warning。
+
+以前不得已只能用 ObsoleteAttribute 搭配描述來標記實驗性功能，現在有更適當工具可以用了。
+
+Interceptors這是個實驗性功能，以後可能會被移除或大改。
+參考ChatGPT
+What’s new in C# 12
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>Language Spec</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>C# 語言特性更新 - C# 9</title>
+    <url>/content/20240624-whats-new-in-csharp-9.html</url>
+    <content><![CDATA[C# 各版本新特性摘要，包含自己的想法與實務上的偏好。
+
+record (Record types)用更簡潔的語法定義類別，屬於參考型別，可定義可變 (Mutable) 屬性與不可變 (Immutable) 屬性。雖然如此，但 Record 主要目的還是用於不可變屬性的。  
+// The FirstName and the LastName are immutable properties,// whereas the Age is mutable property.public record Person(string FirstName, string LastName)&#123;    public int Age &#123; get; set; &#125;&#125;// Create with immutable properties.var ron = new Person(&quot;Ron&quot;, &quot;Sun&quot;);// Modify the mutable property.ron.Age = 100;
 
 
-結論C# 很多由編譯器處理的語法糖，如果不了解編譯後的結果，有時候會對一些細節產生誤判。
-參考ChatGPT  
-CLR via C# 一書
-How to identify a nullable value type  
-?: operator - the ternary conditional operator  
-?? and ??&#x3D; operators - the null-coalescing operators  
+Record 支援可變屬性比較像是為了提高支援度，畢竟很多時候一個幾乎都是不可變屬性的 DTO 就是可能包含幾個可變屬性。
+
+還有一些特性：
+
+支援位置語法 (Positional Syntax)，例如：Person ron = new(&quot;Ron&quot;, &quot;Sun&quot;);。  
+實值相等 (Value equality)，當型別相同且所有欄位與屬性都相同時，兩個變數可以用 == 來判定相等，這和一般參考型別不同。
+非破壞性變化 (Nondestructive mutation)，使用 with 關鍵字來複製物件並賦值要變化的內容，例如：Person newRon = ron with &#123; FirstName = &quot;Ron 2.0&quot; &#125;;。
+內建的格式化 (Built-in formatting for display)，透過 ToString() 方法能得到一個預設的格式化字串，例如：Person &#123; FirstName = Ron, LastName = Sun, Age = 0 &#125;。
+繼承的限制 (Inheritance)，Record 之間可以繼承，但 Record 和 class 互相不能繼承。
+
+
+整體看起來除了簡化語法外，另外也想用參考型別來模擬實值型別的特性，來得到兩者的優點。並且提供一些預設特性來達到方便使用的效果，但因為這些設計造成他和一般類別有種非常相似卻又有很多不同的情況，之後需要就 Record 這個主題另外深入探討。
+
+僅供初始化的 Setter (Init only setters)詳見 深入 Init Only Setters。 
+最上層陳述式 (Top-level statements)省略 Prgram 類別和 Main 方法的大部分程式碼。
+
+看起來有點雞肋，實際專案沒甚麼效益，但用 RoslynPad 等工具做實驗時不用再把整個 Main 方法刻出來有比較方便。
+
+更多的模式比對 (Pattern matching enhancements)括號、and、or、not、&gt;、&lt;、= 等，如下綜合範例。
+public static bool IsLetterOrSeparator(this char c) =&gt;    c is (&gt;= &#x27;a&#x27; and &lt;= &#x27;z&#x27;) or (&gt;= &#x27;A&#x27; and &lt;= &#x27;Z&#x27;) or &#x27;.&#x27; or &#x27;,&#x27;;
+
+
+這符號實在太多了，果然還是需要另外開一篇文章詳細介紹。
+
+Performance and interopFit and finish features
+基於 new 關鍵字的推論型別。 Person p = new();InitPerson(new(), &quot;Ron&quot;, &quot;Sun&quot;);// void InitPerson(Person p, string firstName, string lastName)
+static 修飾詞可加在在 lambda 運算式或匿名方法上。
+其他看不太懂的之後再研究。
+
+程式碼產生器的支援結論C# 9 有一些比較新特性衍生出很多可以研究的細節，這篇先概略性的紀錄一下，之後根據特性再另外深究發文。  
+
+已經跟不太上了。
+
+參考What’s new in C# 9.0 (原文件已經被刪除，這是 Archive 網站的存檔)  
+ChatGPT
 ]]></content>
       <categories>
         <category>C#</category>
@@ -3686,6 +3756,50 @@ C# 9 Records and Init Only Settings Without .NET 5
       </categories>
   </entry>
   <entry>
+    <title>可空的實質型別與其陷阱</title>
+    <url>/content/20240716-pitfall-of-nullable-value-type.html</url>
+    <content><![CDATA[Nullable&lt;T&gt; 是一個很方便的結構，但看似簡單的特性背後卻隱藏一些小陷阱，這些陷阱平時難以發現，但一旦遇到卻很容易讓人感到困惑，這篇文章將解析我遇過的相關情境。
+
+
+裝箱與 GetType() 時型別不如預期decimal? d = null;decimal? d2 = 1m;// Type dType = d.GetType(); // ExceptionType d2Type = d2.GetType();d2Type.FullName.Dump(); // System.Decimaltypeof(decimal?).FullName.Dump(); // System.Nullable`1[[System.Decimal, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]
+
+從上面範例可以看到，兩個變數都是 Nullable&lt;Decimal&gt; 型別，但神奇的是 dType 那一行會拋錯而 d2.GetType() 那一行卻會回傳 Decimal 這個型別；而另一方面直接使用 typeof(decimal?) 卻如預期的回傳 Nullable&lt;Decimal&gt;。  
+根據官方文件 How to identify a nullable value type 一節，這件事得從裝箱 (Boxing) 說起。首先，d2.GetType() 這一行會先轉型成 Object 並引發裝箱，而有值的 Nullable&lt;Decimal&gt; 裝箱的行為實際上是將內部的基礎型別 (Decimal) 的值裝箱，以至於 d2Type 的內容其實是 Decimal。由於本質上是因為裝箱引發的結果，這件事不只會發生在呼叫 GetType() 時，也會在把 Nullable&lt;T&gt; 轉型成 object 而引發裝箱時產生一樣的現象。  
+另外根據 CLR via C# 這本書第19章 Nullable Value Types 中 The CLR Has Special Support for Nullable Value Types 一節的說法，CLR 有針對 Nullable&lt;T&gt; 做特殊處理，因此我們無法透過模仿 Nullable&lt;T&gt; 的設計而寫出一個客製化的型別來達到一樣的特性。  
+更甚至在型別判斷上也會出現類似的誤判：
+decimal? d2 = 1m;(d2 is decimal?).Dump(); // True(d2 is decimal).Dump(); // True
+
+因此如果要偵測一個物件是不是 Nullable&lt;T&gt;，就只能靠下面的輔助方法來達成：
+static bool IsNullableType&lt;T&gt;(T instance)&#123;    Type type = typeof(T);    return Nullable.GetUnderlyingType(type) != null;&#125;decimal? d2 = 1m;IsNullableType(d2).Dump(); // TrueIsNullableType(1m).Dump(); // False
+
+預期外的推論型別結果搭配三元運算子 (Ternary Operator) 和 Null 聯合運算子 (null-coalescing operators) 使用時， var 的推論型別可能和預期的不一樣。  
+以下面的範例為例：
+decimal? d = null;var x = d.HasValue ? d : 1m; // Nullable&lt;Decimal&gt;var x2 = d ?? 1m; // Decimal
+
+首先三元運算子的部分 var x = d.HasValue ? d : 1m; 其實不太意外畢竟 d 是 Nullable&lt;Decimal&gt; 型別而 1m 的部分是 Decimal，將 x 推論成支援範圍比較廣的 Nullable&lt;Decimal&gt; 很合理。  
+但 Null 聯合運算子部分就令人意外了。 下面提供兩種不同的工具反組譯出來的結果，雖然細節不大一樣，但關鍵點都一樣是因為 Nullable&lt;T&gt;.GetValueOrDefault() 回傳的型別是 T，以至於推論型別只會是 Decimal。  
+// From ILSpyNullable&lt;decimal&gt; d = null;Nullable&lt;decimal&gt; num = d;decimal x2 = (num.HasValue ? num.GetValueOrDefault() : 1m);// From LINQPad 8Nullable&lt;decimal&gt; d = null;decimal x2 = d.GetValueOrDefault (1m);
+
+這邊另外補充一下 ChatGPT 的解釋與參考資料：
+
+
+C# 編譯器在推斷三元運算子結果型別時，會考慮兩個操作數的最小共同超類型 (common type) 。如果操作數之一是 Nullable&lt;T&gt; 而另一個是 T，則結果會被推斷為 Nullable&lt;T&gt;，因為 Nullable&lt;T&gt; 可以包含所有 T 的值和一個額外的 null。參考 ?: operator - the ternary conditional operator  
+?? 運算子用於在其左操作數為 null 時返回其右操作數。由於 Nullable&lt;T&gt; 可以被看作兩種狀態(有值和無值)，在運行 ?? 時，如果左操作數是 null，則直接返回右操作數的值類型。參考 ?? and ??&#x3D; operators - the null-coalescing operators
+
+
+結論C# 很多由編譯器處理的語法糖，如果不了解編譯後的結果，有時候會對一些細節產生誤判。
+參考ChatGPT  
+CLR via C# 一書
+How to identify a nullable value type  
+?: operator - the ternary conditional operator  
+?? and ??&#x3D; operators - the null-coalescing operators  
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>Language Spec</category>
+      </categories>
+  </entry>
+  <entry>
     <title>各種字串插補的花式用法</title>
     <url>/content/20240725-scenarios-for-string-interpolation.html</url>
     <content><![CDATA[字串插補是 C# 中常用的特性，但由於其多變的用法，導致在一般專案開發中沒能充分活用。這篇文章將統整各種使用情境並加以說明。  
@@ -3740,277 +3854,6 @@ Improved Interpolated Strings
       <categories>
         <category>C#</category>
         <category>Language Spec</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>C# 語言特性更新 - C# 12</title>
-    <url>/content/20240708-whats-new-in-csharp-12.html</url>
-    <content><![CDATA[C# 各版本新特性摘要，包含自己的想法與實務上的偏好。
-
-
-預設建構子 (Primary constructors)可套用到所有類別與結構。其他建構子可以選擇呼叫預設建構子。
-public class Person(string name, int age)&#123;    public string Name &#123; get; &#125; = name;    public int Age &#123; get; &#125; = age;    // Calling the primary constructor using `this(name, age)` is required.    public Person(string name) : this(name, 0)    &#123;    &#125;&#125;
-
-集合運算式 (Collection expressions)像 List&lt;string&gt; b = [&quot;one&quot;, &quot;two&quot;, &quot;three&quot;]; 這樣的語法能套用到更多 “類集合” 型別，包含陣列、Span&lt;T&gt;、ReadOnlySpan&lt;T&gt;、和其他支援集合初始設定式的型別。  
-另外能像是下面範例這樣透過散佈運算子 (spread element) 來組合集合：
-int[] row0 = [1, 2, 3];int[] row1 = [4, 5, 6];int[] row2 = [7, 8, 9];int[] single = [.. row0, .. row1, .. row2];
-
-ref readonly 參數 (ref readonly parameters)Default lambda parameters// Default increment to 1var IncrementBy = (int source, int increment = 1) =&gt; source + increment;Console.WriteLine(IncrementBy(5)); // 6Console.WriteLine(IncrementBy(5, 2)); // 7
-
-設定任何類型的別名 (Alias any type)可透過 using 關鍵字設定任何型別的別名。
-using System;using IntArray = int[];class Program&#123;    static void Main()    &#123;        IntArray numbers = new int[] &#123; 1, 2, 3, 4, 5 &#125;;        Console.WriteLine(&quot;Array elements:&quot;);        foreach (var number in numbers)        &#123;            Console.WriteLine(number);        &#125;    &#125;&#125;
-
-
-又是個需要依賴強力的程式碼品質管理機制的特性。
-
-內嵌陣列 (Inline arrays)Runtime 或其他套件開發人員用以提升效能的機制，一般人通常不會用。
-ExperimentalAttribute (Experimental attribute)用 System.Diagnostics.CodeAnalysis.ExperimentalAttribute 來標註實驗性功能，存取時編譯器會出現 warning。
-
-以前不得已只能用 ObsoleteAttribute 搭配描述來標記實驗性功能，現在有更適當工具可以用了。
-
-Interceptors這是個實驗性功能，以後可能會被移除或大改。
-參考ChatGPT
-What’s new in C# 12
-]]></content>
-      <categories>
-        <category>C#</category>
-        <category>Language Spec</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>C# 中的閉包與陷阱</title>
-    <url>/content/20241006-closure-working-and-pitfalls.html</url>
-    <content><![CDATA[閉包（Closure）是 C# 中的一種常用特性，允許方法內部引用其外部作用域的變數，進而提高程式的靈活性。然而，如果對閉包及變數捕捉（Capture）機制的理解不夠深入，可能會導致難以預期的錯誤。本文將介紹閉包與變數捕捉機制，並展示常見的陷阱及解決方案。
-
-
-閉包與捕捉以實值型別的變數捕捉介紹閉包允許匿名方法、lambda 表達式或區域方法捕捉外部作用域的變數，即使在變數的作用域外，仍然可以引用並使用這些變數。
-public class Demo&#123;    public void Do()    &#123;        int i = 0;        Action&lt;string&gt; echo = input =&gt;        &#123;            i++;            $&quot;&#123;input&#125; - &#123;i&#125;&quot;.Dump();        &#125;;                // output &quot;a - 1&quot;        echo.Invoke(&quot;a&quot;);                i++;        // output &quot;2&quot;        i.Dump();                // output &quot;b - 3&quot;        echo.Invoke(&quot;b&quot;);    &#125;&#125;
-
-在這個例子中，變數 i 是在 Do() 方法的作用域中宣告的，但透過閉包的捕捉機制，該變數可以在 echo 這個委派方法中被使用，而且當 Do() 方法中對 i 進行修改時，這個改變也會反映到 echo 中。
-這背後的機制是編譯器的「顯示類別」（display class）。在編譯過程中，編譯器會自動生成一個輔助類別，將捕捉的變數作為該類別的欄位，且委派方法的內容也可能被捕捉進這個輔助類別中，即便這些變數是實值型別，它們也能跨越作用域進行共享。
-以下是使用反組譯工具觀察編譯後的程式碼，能幫助我們更好地理解閉包的工作方式：
-using System;using System.Runtime.CompilerServices;using RoslynPad.Runtime;public class Demo&#123;    [CompilerGenerated]    private sealed class &lt;&gt;c__DisplayClass0_0    &#123;        public int i;        [System.Runtime.CompilerServices.NullableContext(1)]        internal void &lt;Do&gt;b__0(string input)        &#123;            i++;            DefaultInterpolatedStringHandler val = default(DefaultInterpolatedStringHandler);            ((DefaultInterpolatedStringHandler)(ref val))..ctor(3, 2);            ((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted(input);            ((DefaultInterpolatedStringHandler)(ref val)).AppendLiteral(&quot; - &quot;);            ((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted&lt;int&gt;(i);            ObjectExtensions.Dump(((DefaultInterpolatedStringHandler)(ref val)).ToStringAndClear());        &#125;    &#125;    public void Do()    &#123;        &lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();        &lt;&gt;c__DisplayClass0_.i = 0;        Action&lt;string&gt; echo = new Action&lt;string&gt;(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0);        echo(&quot;a&quot;);        &lt;&gt;c__DisplayClass0_.i++;        ObjectExtensions.Dump(&lt;&gt;c__DisplayClass0_.i);        echo(&quot;b&quot;);    &#125;&#125;
-
-可以看到，變數 i 和委派方法 echo 都被捕捉進去了一個編譯器生成的類別（參考型別） &lt;&gt;c__DisplayClass0_0 中，這使得變數 i 可以在不同作用域之間共享。
-
-為什麼了解這個機制很重要？對於初階工程師來說，對實值型別與參考型別特性的理解還不夠深入，可能會因為閉包捕捉變數的方式而產生誤解。例如，將實值型別與參考型別混淆，誤以為 int 是參考型別。這也是為什麼我常在工作中強調，Debug 時最好先排除沒問題的部分並簡化程式來減少干擾因素，這樣才能更準確地找出問題的根本原因，且要試著證明找到的根本原因是真正的問題，否則可能會導致看似修好 Bug，卻得到錯誤的結論，甚至對基本概念產生錯誤認知。  
-
-參考型別變數的捕捉當捕捉的變數是參考型別時，閉包的行為是如何呢？讓我們看一個範例：
-public class Model&#123;    public int Number &#123; get; set; &#125;&#125;public class Demo&#123;    public void Do()    &#123;        Model model = new Model();        Action&lt;string&gt; echo = input =&gt;        &#123;            model.Number++;            $&quot;&#123;input&#125; - &#123;model.Number&#125;&quot;.Dump();;        &#125;;                // output &quot;a - 1&quot;        echo.Invoke(&quot;a&quot;);                model.Number++;        // output &quot;2&quot;        model.Number.Dump();                // output &quot;b - 3&quot;        echo.Invoke(&quot;b&quot;);    &#125;&#125;
-
-在這裡，model 是一個參考型別的變數。透過反組譯工具觀察，編譯器同樣會產生一個類別來捕捉這個參考型別變數：
-public class Demo&#123;	[CompilerGenerated]	private sealed class &lt;&gt;c__DisplayClass0_0	&#123;		public Model model;		[System.Runtime.CompilerServices.NullableContext(1)]		internal void &lt;Do&gt;b__0(string input)		&#123;			model.Number++;			DefaultInterpolatedStringHandler val = default(DefaultInterpolatedStringHandler);			((DefaultInterpolatedStringHandler)(ref val))..ctor(3, 2);			((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted(input);			((DefaultInterpolatedStringHandler)(ref val)).AppendLiteral(&quot; - &quot;);			((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted&lt;int&gt;(model.Number);			ObjectExtensions.Dump(((DefaultInterpolatedStringHandler)(ref val)).ToStringAndClear());		&#125;	&#125;	public void Do()	&#123;		&lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();		&lt;&gt;c__DisplayClass0_.model = new Model();		Action&lt;string&gt; echo = new Action&lt;string&gt;(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0);		echo(&quot;a&quot;);		&lt;&gt;c__DisplayClass0_.model.Number++;		ObjectExtensions.Dump(&lt;&gt;c__DisplayClass0_.model.Number);		echo(&quot;b&quot;);	&#125;&#125;
-
-常見的閉包陷阱迴圈中的變數捕捉閉包常見的陷阱之一是迴圈中的變數捕捉，這可能會導致意外的行為：
-List&lt;Action&gt; actions = new List&lt;Action&gt;();for (int i = 0; i &lt; 5; i++)&#123;    actions.Add(() =&gt; Console.WriteLine(i));&#125;foreach (var action in actions)&#123;    action.Invoke();&#125;
-
-在這段程式碼中，所有輸出的結果都是 5，因為閉包捕捉的是變數 i 的引用，而非當下迴圈中的值。當迴圈結束時，i 的值已經變成了 5，因此每個閉包在執行時，都會使用同一個 i 的引用。
-解決方案是將迴圈變數的當前值複製到一個區域變數中：
-List&lt;Action&gt; actions = new List&lt;Action&gt;();for (int i = 0; i &lt; 5; i++)&#123;	int temp = i;    actions.Add(() =&gt; Console.WriteLine(temp));&#125;foreach (var action in actions)&#123;    action.Invoke();&#125;
-
-這樣，閉包捕捉的是區域變數 temp 的值，而不是變數 i 的引用。編譯後的程式碼顯示，這個區別導致了不同的行為。
-錯誤範例編譯後的程式碼：
-List&lt;Action&gt; actions = new List&lt;Action&gt;();&lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();&lt;&gt;c__DisplayClass0_.i = 0;while (&lt;&gt;c__DisplayClass0_.i &lt; 5)&#123;	actions.Add(new Action(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0));	&lt;&gt;c__DisplayClass0_.i++;&#125;foreach (Action action in actions)&#123;	action();&#125;
-
-正確範例編譯後的程式碼：
-List&lt;Action&gt; actions = new List&lt;Action&gt;();for (int i = 0; i &lt; 5; i++)&#123;	&lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();	&lt;&gt;c__DisplayClass0_.temp = i;	actions.Add(new Action(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0));&#125;foreach (Action action in actions)&#123;	action();&#125;
-
-可以看到相較於原本錯誤範例中只建立一個物件實體，因為有 temp 的加入使得編譯後的程式碼會建立五個不同的物件，所以五個物件的 temp 值就是正確的 0 ~ 4。
-結論由於變數捕捉是編譯時期的語法糖，對其工作原理的誤解可能導致難以預期的錯誤。除了委派的參數捕捉外，所有能捕捉外部作用域變數的機制，都必須注意變數在不同作用域間的修改問題。雖然閉包與變數捕捉的錯誤表現形式有很多，但核心問題往往在於跨作用域對變數的不當修改。只要能避免這類操作，閉包通常不會造成問題。
-參考ChatGPT
-]]></content>
-      <categories>
-        <category>C#</category>
-        <category>Language Spec</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>LINQ 的延遲執行與誤用風險</title>
-    <url>/content/20241003-linq-deferred-execution-and-pitfalls.html</url>
-    <content><![CDATA[LINQ (Language Integrated Query)  的延遲執行機制 (Deferred Execution)  是其一大特色，讓查詢表達式在實際迭代前都不會執行。然而，如果不加注意，可能會因誤用而引發難以察覺的效能問題。本文將探討 LINQ 的延遲執行機制及其潛在的誤用風險，並提供實際程式碼範例說明。
-
-
-介紹延遲執行 (Deferred Execution)LINQ 的延遲執行意指查詢表達式不會立即執行，只有在真正需要取出資料時才進行計算。
-快速判斷是否會真正取出資料許多人知道延遲執行的概念，也能列出一些延遲執行的運算子 (Deferred Execution Operators)  和會立即執行的運算子 (Immediate Execution Operators)  。但很少人能說明「如何分辨延遲執行運算子與立即執行運算子」。以下提供一些快速分辨方式，讓我們在看到陌生的 LINQ 方法時，能大概猜出其執行方式。
-延遲執行運算子 (Deferred Execution Operators)幾乎所有的延遲執行運算子都會回傳 IEnumerable&lt;T&gt; 或 IOrderedEnumerable&lt;TElement&gt;，基本概念就是「Enumerable」，包含 foreach 搭配 yield 並回傳 IEnumerable&lt;T&gt; 的方法。
-
-之所以說「幾乎」，是因為我們可以透過擴充方法實作回傳這些型別的 LINQ 方法，但如果內部實作觸及立即執行運算，那麼單從方法簽章判斷可能會誤判。但擴充會回傳 IEnumerable&lt;T&gt; 或 IOrderedEnumerable&lt;TElement&gt; 的 LINQ 方法卻觸及立即執行運算，我認為這是設計上的錯誤。
-
-立即執行運算子 (Immediate Execution Operators)與延遲執行運算子不同，立即執行運算子的判定相對容易。只要是回傳具體的值或集合等非「Enumerable」型別的方法都是立即執行運算子，包括透過 foreach 直接取得運算結果的方式。
-小結上述兩種 LINQ 運算子的分類只是初步判定。實際上，還有串流 (Streaming) 或非串流 (Nonstreaming) 兩種方式，區分內部是可能提前返回還是必須走訪所有元素，詳見 Classification of standard query operators by manner of execution。
-誤用情境用於展示誤用情境，所有範例都會使用下面的類別與資料示範。
-public class Person&#123;    public string Name &#123; get; set; &#125;    public int Age &#123; get; set; &#125;&#125;var source = new List&lt;Person&gt;&#123;    new Person &#123; Name = &quot;Alice&quot;, Age = 25 &#125;,    new Person &#123; Name = &quot;Bob&quot;, Age = 32 &#125;,    new Person &#123; Name = &quot;Charlie&quot;, Age = 45 &#125;,    new Person &#123; Name = &quot;Diana&quot;, Age = 38 &#125;,    new Person &#123; Name = &quot;Eve&quot;, Age = 29 &#125;,    new Person &#123; Name = &quot;Frank&quot;, Age = 40 &#125;,    new Person &#123; Name = &quot;Grace&quot;, Age = 54 &#125;,    new Person &#123; Name = &quot;Henry&quot;, Age = 3 &#125;,    new Person &#123; Name = &quot;Ivy&quot;, Age = 30 &#125;,    new Person &#123; Name = &quot;Jack&quot;, Age = 27 &#125;,    new Person &#123; Name = &quot;Karen&quot;, Age = 35 &#125;,    new Person &#123; Name = &quot;Leo&quot;, Age = 48 &#125;,    new Person &#123; Name = &quot;Mia&quot;, Age = 22 &#125;,    new Person &#123; Name = &quot;Nina&quot;, Age = 37 &#125;,    new Person &#123; Name = &quot;Oscar&quot;, Age = 55 &#125;,    new Person &#123; Name = &quot;Paul&quot;, Age = 15 &#125;,    new Person &#123; Name = &quot;Quincy&quot;, Age = 42 &#125;,    new Person &#123; Name = &quot;Rita&quot;, Age = 36 &#125;,    new Person &#123; Name = &quot;Steve&quot;, Age = 25 &#125;,    new Person &#123; Name = &quot;Tina&quot;, Age = 41 &#125;&#125;;
-
-重複運算 - LINQ以下面範例為例：
-var enmerable = source.Where(r =&gt; r.Age &gt;= 18) ;var oldestAdult = enmerable.MaxBy(r =&gt; r.Age) ;var youngestAdult = enmerable.MinBy(r =&gt; r.Age) ;
-
-由於 Where() 是延遲執行運算子，因此在執行 MaxBy() 和 MinBy() 時，source 會被篩選兩次，造成不必要的運算浪費。改進方式如下：
-var adults = source.Where(r =&gt; r.Age &gt;= 18) .ToList() ;var oldestAdult = adults.MaxBy(r =&gt; r.Age) ;var youngestAdult = adults.MinBy(r =&gt; r.Age) ;
-
-透過先使用 ToList() 方法將符合條件的成人資料篩選出來，後續的 MaxBy() 和 MinBy() 就不會重複篩選。  
-重複運算 - foreach以下面範例為例：
-var enmerable = source.Where(r =&gt; r.Age &gt;= 18) ;foreach (var item in enmerable) &#123;    // Do something.&#125;foreach (var item in enmerable) &#123;    // Do something else.&#125;
-
-類似於上一個情境，不同之處在於這裡由 foreach 觸發。修正方式同樣是提前呼叫立即執行運算，避免後續的兩個 foreach 造成重複的 Where() 運算。
-重複運算 - 子查詢子查詢是容易被忽略的情境，以下範例：
-var enumerable = source.Where(r =&gt; r.Age &gt;= 18) ;var targetAges = new List&lt;int&gt; &#123; 40, 54, 23 &#125;;var result = targetAges    .Where(age =&gt;        enumerable.Any(s =&gt; s.Age == age)         &amp;&amp; enumerable.Any(s =&gt; (s.Age / 10)  &gt; 3) )     .ToList() ;
-
-由於兩次立即執行運算 Any() 被包含在子查詢中，容易忽略重複運算。解決方式如下：
-var list = source.Where(r =&gt; r.Age &gt;= 18) .ToList() ;var targetAges = new List&lt;int&gt; &#123; 40, 54, 23 &#125;;var result = targetAges    .Where(age =&gt;        list.Any(s =&gt; s.Age == age)         &amp;&amp; list.Any(s =&gt; (s.Age / 10)  &gt; 3) )     .ToList() ;
-
-重複運算 - 不洽當的客製方法參考以下客製方法：
-public static IEnumerable&lt;T&gt; Duplicate&lt;T&gt;(this IEnumerable&lt;T&gt; source) &#123;    foreach (var item in source)     &#123;        yield return item;    &#125;    foreach (var item in source)     &#123;        yield return item;    &#125;&#125;
-
-呼叫端如下：
-var enmerable = src    .Where(r =&gt; r.Age &gt;= 18)     .Duplicate()     .ToList() ;
-
-問題在於 Duplicate() 方法中包含了兩個 foreach。即使搭配了 yield return 使其為延遲執行運算，但當呼叫端執行時，Where() 方法會在 Duplicate() 中執行兩次。
-以這個範例來說，根本原因是 Duplicate()  方法的設計錯誤，應該改寫這個方法來解決問題，但如果無法修改 Duplicate() 方法，臨時解決方式如下：
-var enmerable = src    .Where(r =&gt; r.Age &gt;= 18)     // Workaround if we have no chance to correct Duplicate()     .ToList()     .Duplicate()     .ToList() ;
-
-重複運算 - 搭配外層迴圈或迭代器有時候我們會想要利用 Any() 的效果減少不必要的重複運算，但如果沒有仔細分析可能會適得其反，以下面程式碼為例：  
-IEnumerable&lt;int&gt; GetNumbers()&#123;    List&lt;int&gt; numbers = [1, 2, 3, 5, 6, 7, 8, 9]; // GetNumbersFromDatabase()    Console.WriteLine(&quot;GetNumbersFromDatabase() executed&quot;);    for (int i = 0; i &lt; numbers.Count; i++)    &#123;        Console.WriteLine($&quot;Yielding &#123;numbers[i]&#125;&quot;);        yield return numbers[i];    &#125;&#125;var outer = new List&lt;int&gt; &#123; 1, 2, 3 &#125;;var numbers = GetNumbers();//var numbers = GetNumbers().ToList();foreach (var n in outer)&#123;    if (numbers.Any(r =&gt; r % 2 == 0))    &#123;        Console.WriteLine($&quot;An even found&quot;);    &#125;&#125;
-
-首先，我們從 Case 1 可以看到試圖透過不先執行 ToList() 找出所有號碼，而是在 Any() 被呼叫時才去迭代，減少 Yielding 這邊的執行次數與成本，但卻重複執行了 GetNumbersFromDatabase() executed 的部分，當 GetNumbersFromDatabase() 成本遠高於 Yielding 的時候，整體的效能其實是更差的，輸入如下：
-GetNumbersFromDatabase() executedYielding 1Yielding 2An even foundGetNumbersFromDatabase() executedYielding 1Yielding 2An even foundGetNumbersFromDatabase() executedYielding 1Yielding 2An even found
-
-反之，Case 2 的部分，雖然看似執行了所有的 Yielding，但因為提早執行完 GetNumbers() 並得到所有結果，反而省下了 GetNumbersFromDatabase() 的高成本，輸出如下：
-GetNumbersFromDatabase() executedYielding 1Yielding 2Yielding 3Yielding 4Yielding 5Yielding 6Yielding 7Yielding 8Yielding 9An even foundAn even foundAn even found
-
-甚至我們可以更進一步思考，即使沒有 GetNumbersFromDatabase() 的消耗，只要外層 outer 的數量夠多，Case 2 的效能就可能會比 Case 1 好。
-小結其實誤用情境主要是重複迭代。但由於 LINQ 方法的組合與類似子查詢的語法結構，很多時候我們未察覺其中的重複迭代，進而無意間犯錯。
-結論理解 LINQ 的延遲執行機制有助於我們撰寫更高效的程式碼。透過注意可能的重複迭代情境，並適時使用立即執行運算子，可以避免不必要的效能損耗。
-參考Classification of standard query operators by manner of execution   
-ChatGPT
-]]></content>
-      <categories>
-        <category>C#</category>
-        <category>.NET</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>C# 中迭代器的實現與列舉器</title>
-    <url>/content/20241130-iterator-and-enumerator-in-csharp.html</url>
-    <content><![CDATA[迭代器模式（Iterator Pattern）是一種常見的設計模式，相關實作和說明在網路上隨處可見。在 C# 中，這個模式是藉由列舉器（Enumerator）來實現的。除了直接操作列舉器，C# 還提供了多種語法糖使開發更加便捷。本篇文章將不再贅述迭代器模式的理論，而是聚焦於 C# 提供的介面與語法糖，詳細說明列舉器在 C# 中的實際應用。
-
-
-從 IEnumerable 與 IEnumerable&lt;T&gt; 介面開始在 C# 中，實現集合的遍歷功能主要透過實作 IEnumerable 或 IEnumerable&lt;T&gt; 介面來完成。IEnumerable 定義了一個 GetEnumerator() 方法，此方法會回傳一個列舉器，而列舉器負責實際的遍歷邏輯。從 官方文件 可以看到詳細內容。
-直接操作這些物件對於呼叫端來說非常繁瑣。而 C# 提供了一些語法糖來大幅降低操作上的複雜度。
-語法糖 foreach透過 foreach 簡化列舉器的操作很多工程師都沒意識到 foreach 其實是語法糖，下面會透過一段很簡單的程式碼與反組譯後的結果來說明 foreach 的真實樣貌。
-以下是原始程式碼：
-var names = new List&lt;string&gt; &#123; &quot;Ron&quot;, &quot;John&quot; &#125;;foreach (var name in names)&#123;	Console.WriteLine(name);&#125;
-
-這段程式碼看似簡單，但透過下面的反組譯結果顯示，實際執行的程式碼非常冗長。
-List&lt;string&gt; list = new List&lt;string&gt;();list.Add(&quot;Ron&quot;);list.Add(&quot;John&quot;);List&lt;string&gt; names = list;using (List&lt;string&gt;.Enumerator enumerator = names.GetEnumerator())&#123;	while (enumerator.MoveNext())	&#123;		string name = enumerator.Current;		Console.WriteLine(name);	&#125;&#125;
-
-可和 foreach 搭配使用的型別現在我們知道 foreach 會簡化對列舉器的操作，但哪些型別的物件可以和 foreach 搭配使用呢？ 根據上一段的範例，我們知道只要實作了 IEnumerable 或 IEnumerable&lt;T&gt; 介面的類型，就能與 foreach 搭配使用。
-但這個結論不完全涵蓋所有情境，事實上：  
-
-只要類型中定義了 GetEnumerator() 方法，即便沒有實作上述介面，仍然可以與 foreach 搭配使用。
-
-以下範例展示了這一情境：
-public class CustomCollection&#123;    private string[] items = &#123; &quot;Alice&quot;, &quot;Bob&quot;, &quot;Charlie&quot; &#125;;    public IEnumerator&lt;string&gt; GetEnumerator()    &#123;        return new CustomEnumerator(items);    &#125;    private class CustomEnumerator : IEnumerator&lt;string&gt;    &#123;        private string[] _items;        private int _position = -1;        public CustomEnumerator(string[] items)        &#123;            _items = items;        &#125;        public string Current        &#123;            get            &#123;                if (_position &lt; 0 || _position &gt;= _items.Length)                &#123;                    throw new InvalidOperationException();                &#125;                return _items[_position];            &#125;        &#125;        object IEnumerator.Current =&gt; Current;        public bool MoveNext()        &#123;            _position++;            if (DateTime.Now.DayOfWeek == DayOfWeek.Sunday &amp;&amp; _items[_position] == &quot;Charlie&quot;)            &#123;                return false; // 假設週日不回傳 &quot;Charlie&quot;            &#125;            return (_position &lt; _items.Length);        &#125;        public void Reset()        &#123;            _position = -1;        &#125;        public void Dispose() &#123; &#125;    &#125;&#125;public class Program&#123;    public static void Main()    &#123;        CustomCollection customCollection = new CustomCollection();        foreach (var item in customCollection)        &#123;            Console.WriteLine(item);        &#125;    &#125;&#125;
-
-這種基於約定來確認類型是否定義特定方法 (GetEnumerator()) 方法的設計風格我個人是很不喜歡的，以應用程式開發來說設計風格需要依賴開發團隊內部約定，在長期維護時很難管理。  
-到這邊我們已經了解如何利用 foreach 簡化列舉器的操作，但列舉器本身的實作仍然非常麻煩。下一節將介紹另一個語法糖來解決這個問題。
-語法糖 yield透過 yield 簡化列舉器的實作手動實作 IEnumerator 的過程往往會使程式碼變得冗長且不直觀。為了解決這個問題，C# 提供了 yield 關鍵字，用來簡化列舉器本身的實作。
-使用 yield return 可以讓我們一步步回傳集合中的元素，而 yield break 則可以用來終止迭代。編譯器會根據 yield 的使用自動產生像上一節介紹的 CustomEnumerator 那樣複雜的列舉器。
-以下是一個使用 yield 的範例：
-public class CustomCollection&#123;    private string[] items = &#123; &quot;Alice&quot;, &quot;Bob&quot;, &quot;Charlie&quot; &#125;;    public IEnumerator&lt;string&gt; GetEnumerator()    &#123;        foreach (var item in items)        &#123;            yield return item;        &#125;    &#125;&#125;public class Program&#123;    public static void Main()    &#123;        var customCollection = new CustomCollection();        foreach (var item in customCollection)        &#123;            Console.WriteLine(item);        &#125;    &#125;&#125;
-
-如果我們不需要自定義集合型別，甚至可以簡化成下面程式碼，事實上這是多數情境的用法：
-public class Program&#123;    public static IEnumerable&lt;string&gt; GetNames()    &#123;        yield return &quot;Alice&quot;;        yield return &quot;Bob&quot;;        if (DateTime.Now.DayOfWeek == DayOfWeek.Sunday)        &#123;            yield break; // 假設週日不回傳 &quot;Charlie&quot;        &#125;        yield return &quot;Charlie&quot;;    &#125;    public static void Main()    &#123;        foreach (var name in GetNames())        &#123;            Console.WriteLine(name);        &#125;    &#125;&#125;
-
-結論雖然 foreach 和 yield 等語法糖大幅簡化了我們對迭代器的操作與實作，但了解這些語法糖在編譯後所產生的實際程式碼，對深入掌握 C# 有很大的幫助。而這些深入的了解也能讓我們在除錯過程中避免許多誤解與疑惑。
-參考ChatGPT
-]]></content>
-      <categories>
-        <category>C#</category>
-        <category>Language Spec</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>建構子注入的潛在效能風險</title>
-    <url>/content/20260125-ctor-injection-risk.html</url>
-    <content><![CDATA[在 .NET Core 做 DI 時，大多習慣用建構子注入（Constructor Injection）。但如果依賴的 implementation factory 裡面藏著高成本的初始化，就可能在注入服務時初始化非必要的高成本依賴，進而造成效能問題。這篇整理問題成因與幾個可行的解法。
-
-
-問題描述假設有個 MyService 依賴資料庫套件 IDbClient，而 IDbClient 的初始化非常耗能（例如建立連線）。而 MyService 有兩個方法，一個是依賴 IDbClient 但不常觸發的方法，另一個是無依賴但頻繁觸發的方法：  
-public class Startup&#123;    public void ConfigureServices(IServiceCollection services)    &#123;        services.AddScoped&lt;IDbClient&gt;(sp =&gt;        &#123;            var client = new ActualDbClient(&quot;connection string&quot;);            // High-cost operation            client.OpenConnection();            return client;        &#125;);        services.AddScoped&lt;MyService&gt;();    &#125;&#125;public class MyService&#123;    private readonly IDbClient _dbClient;    public MyService(IDbClient dbClient)    &#123;        _dbClient = dbClient;    &#125;    // Low frequency; depends on IDbClient    public string GetDataFromDb() =&gt; _dbClient.Query(&quot;SELECT * FROM Table&quot;);    // High frequency; no dependency on IDbClient    public int Calculate(int a, int b) =&gt; a + b;&#125;
-
-當 MyService 是 Transient 或 Scoped，每次解析 MyService 都會觸發 IDbClient 初始化。若平常多半只會叫到低成本的 Calculate()，卻也被迫初始化高成本的 IDbClient，就會白白浪費效能。  
-解決方案方案一：注入IServiceProvider 隨需取用（依賴不透明）public class MyService&#123;    private readonly IServiceProvider _serviceProvider;    public MyService(IServiceProvider serviceProvider)    &#123;        _serviceProvider = serviceProvider;    &#125;    public string GetDataFromDb()    &#123;        var dbClient = _serviceProvider.GetRequiredService&lt;IDbClient&gt;();        return dbClient.Query(&quot;SELECT * FROM Table&quot;);    &#125;    public int Calculate(int a, int b) =&gt; a + b;&#125;
-
-這做法類似 Service Locator Pattern，雖然這常被視為 Anti-Pattern，但 .NET 把它封裝成 IServiceProvider 介面，顧慮少了不少。但由於不在建構子明列依賴，會導致專案風格不一致，以及依賴不透明。
-方案二：根據依賴拆分 Service（分類混亂風險）public class MyCalculationService&#123;    public int Calculate(int a, int b) =&gt; a + b;&#125;public class MyDbService&#123;    private readonly IDbClient _dbClient;    public MyDbService(IDbClient dbClient)    &#123;        _dbClient = dbClient;    &#125;    public string GetDataFromDb() =&gt; _dbClient.Query(&quot;SELECT * FROM Table&quot;);&#125;
-
-這是把原本的 MyService 根據依賴拆成兩支獨立 Service。雖然可行但久了可能分類標準愈分愈亂（有時看功能、有時看依賴），對長期維護不好。
-方案三：輕量化 Implementation Factory (最推薦）核心思路是讓 implementation factory 保持輕量，把耗能的初始化延後到真的要用時才做。
-public class Startup&#123;    public void ConfigureServices(IServiceCollection services)    &#123;        services.AddScoped&lt;IDbClient&gt;(sp =&gt;        &#123;            var client = new ActualDbClient(&quot;connection string&quot;);            // Avoid expensive initialization here            // client.OpenConnection();            return client;        &#125;);        services.AddScoped&lt;MyService&gt;();    &#125;&#125;
-
-這個方案從根本上解決問題，讓 Implementation Factory 的執行保持輕量，真正耗能的初始化延遲到實際需要時才進行。這樣即使 MyService 被頻繁建立，也不會觸發高成本的初始化操作。
-結論建構子注入是 .NET Core DI 的慣例做法，但當依賴的初始化成本較高時，需要特別注意是否會造成不必要的效能浪費。三種解決方案各有優缺：
-
-
-
-方案
-優點
-缺點
-
-
-
-注入 IServiceProvider
-實作簡單
-依賴不透明，風格不一致
-
-
-拆分 Service
-職責明確
-分類標準混亂，維護困難
-
-
-輕量 Implementation Factory
-從根本解決，維持慣例
-如果套件不支援，就要換套件或另外設計來避開問題
-
-
-建議優先採用方案三，從根本上確保 Implementation Factory 是輕量的操作。若真的無法達成，再考慮方案一或方案二作為特殊場景下的替代方案。
-參考實務經驗。
-]]></content>
-      <categories>
-        <category>C#</category>
-        <category>.NET Core</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>LINQ 的 Method Syntax 和 Query Syntax 的比較</title>
-    <url>/content/20250114-linq-method-syntax-vs-query-syntax.html</url>
-    <content><![CDATA[LINQ 語法可以用 Method Syntax 和 Query Syntax 來表示，在應用上我通常會視情境決定如何使用與搭配，但一直沒有整理過選擇的依據。今天剛好有同事問到，就趁這個機會整理一下。
-
-
-Method SyntaxMethod Syntax 是 LINQ 中最常用的語法形式，語法範例如下：
-var query = customers    // GroupJoin + SelectMany for left join    .GroupJoin(        orders,        customer =&gt; customer.CustomerId,        order =&gt; order.CustomerId,        (customer, customerOrders) =&gt; new &#123; Customer = customer, Orders = customerOrders &#125;)    .SelectMany(        x =&gt; x.Orders.DefaultIfEmpty(),        (customerWithOrders, order) =&gt; new &#123; customerWithOrders.Customer, Order = order &#125;)    .WhereIf(r =&gt; r.Order.TotalAmount &gt; totalAmount, totalAmount.HasValue)    .GroupBy(        r =&gt; r.Customer.Name,        (key, group) =&gt; new        &#123;            CustomerName = key,            TotalOrderAmount = group.Sum(r =&gt; r.Order?.TotalAmount ?? 0),            Orders = group.Select(r =&gt; r.Order).ToList()        &#125;);
-
-適用情境
-需要搭配自定義的 LINQ 擴充方法時：例如上述範例中的 WhereIf()，或是 Paging(condition)… 等各種自定義的場景。
-需要使用 Method Syntax 才有提供的方法時：例如 AsNoTracking()、Include()、SelectMany()、Take()… 等。
-不需要處理複雜的 JOIN 操作時：雖然 Method Syntax 支援 JOIN，但相關方法參數複雜，尤其是處理 LEFT JOIN 時語法會變得很複雜。
-ORM 的 Entity Model 提供了關聯屬性時：如果可以透過 ORM（如 Entity Framework）的導覽屬性（Navigation Properties）直接取代 JOIN，Method Syntax 的語法會更簡潔。
-
-Query SyntaxQuery Syntax 語法更接近於傳統的 SQL 查詢語法，這種語法形式更直觀。語法範例如下：
-var query =     from customer in customers    // join + into + DefaultIfEmpty for Left join    join order in orders on customer.CustomerId equals order.CustomerId into customerOrders    from order in customerOrders.DefaultIfEmpty()    where order.TotalAmount &gt; totalAmount    group new &#123; Customer = customer, Order = order &#125; by customer.Name into grouped    select new    &#123;        CustomerName = grouped.Key,        TotalOrderAmount = grouped.Sum(r =&gt; r.Order?.TotalAmount ?? 0),        Orders = grouped.Select(r =&gt; r.Order).ToList()    &#125;;
-
-適用情境
-不需要搭配自定義 LINQ 擴充方法時：Query Syntax 本身不支援自定義擴充方法，若需要此功能則可能需要改用 Method Syntax，或和 Method Syntax 混合使用。
-需要處理複雜的 JOIN 操作時：Query Syntax 尤其在處理 JOIN（尤其是 LEFT JOIN）的語法上，比 Method Syntax 更簡潔直觀。
-無法以 ORM 的 Entity Model 關聯屬性處理關係時：當需要依據多個非主鍵&#x2F;外鍵欄位進行關聯操作時（如複雜的條件式關聯），Query Syntax 提供了更靈活的方式來表達這些查詢邏輯。
-
-結論兩種方法各有優缺與限制，且可以分開實作後再組合後混合使用，釐清各自的特性與優缺後適當選擇能讓程式碼更易懂且乾淨。
-參考ChatGPT
-]]></content>
-      <categories>
-        <category>C#</category>
-        <category>.NET</category>
       </categories>
   </entry>
   <entry>
@@ -4085,6 +3928,281 @@ AsyncMethod 的 await Task.Delay(1000) 會暫停目前方法的執行將控制�
 
 結論非同步程式是個很難完整表達的特性，只好借助 AI 來梳理並記錄，這樣之後需要說明的時候會更能有條理的表達。
 參考ChatGPT.NET 本事：非同步程式設計
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>Language Spec</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>LINQ 的延遲執行與誤用風險</title>
+    <url>/content/20241003-linq-deferred-execution-and-pitfalls.html</url>
+    <content><![CDATA[LINQ (Language Integrated Query)  的延遲執行機制 (Deferred Execution)  是其一大特色，讓查詢表達式在實際迭代前都不會執行。然而，如果不加注意，可能會因誤用而引發難以察覺的效能問題。本文將探討 LINQ 的延遲執行機制及其潛在的誤用風險，並提供實際程式碼範例說明。
+
+
+介紹延遲執行 (Deferred Execution)LINQ 的延遲執行意指查詢表達式不會立即執行，只有在真正需要取出資料時才進行計算。
+快速判斷是否會真正取出資料許多人知道延遲執行的概念，也能列出一些延遲執行的運算子 (Deferred Execution Operators)  和會立即執行的運算子 (Immediate Execution Operators)  。但很少人能說明「如何分辨延遲執行運算子與立即執行運算子」。以下提供一些快速分辨方式，讓我們在看到陌生的 LINQ 方法時，能大概猜出其執行方式。
+延遲執行運算子 (Deferred Execution Operators)幾乎所有的延遲執行運算子都會回傳 IEnumerable&lt;T&gt; 或 IOrderedEnumerable&lt;TElement&gt;，基本概念就是「Enumerable」，包含 foreach 搭配 yield 並回傳 IEnumerable&lt;T&gt; 的方法。
+
+之所以說「幾乎」，是因為我們可以透過擴充方法實作回傳這些型別的 LINQ 方法，但如果內部實作觸及立即執行運算，那麼單從方法簽章判斷可能會誤判。但擴充會回傳 IEnumerable&lt;T&gt; 或 IOrderedEnumerable&lt;TElement&gt; 的 LINQ 方法卻觸及立即執行運算，我認為這是設計上的錯誤。
+
+立即執行運算子 (Immediate Execution Operators)與延遲執行運算子不同，立即執行運算子的判定相對容易。只要是回傳具體的值或集合等非「Enumerable」型別的方法都是立即執行運算子，包括透過 foreach 直接取得運算結果的方式。
+小結上述兩種 LINQ 運算子的分類只是初步判定。實際上，還有串流 (Streaming) 或非串流 (Nonstreaming) 兩種方式，區分內部是可能提前返回還是必須走訪所有元素，詳見 Classification of standard query operators by manner of execution。
+誤用情境用於展示誤用情境，所有範例都會使用下面的類別與資料示範。
+public class Person&#123;    public string Name &#123; get; set; &#125;    public int Age &#123; get; set; &#125;&#125;var source = new List&lt;Person&gt;&#123;    new Person &#123; Name = &quot;Alice&quot;, Age = 25 &#125;,    new Person &#123; Name = &quot;Bob&quot;, Age = 32 &#125;,    new Person &#123; Name = &quot;Charlie&quot;, Age = 45 &#125;,    new Person &#123; Name = &quot;Diana&quot;, Age = 38 &#125;,    new Person &#123; Name = &quot;Eve&quot;, Age = 29 &#125;,    new Person &#123; Name = &quot;Frank&quot;, Age = 40 &#125;,    new Person &#123; Name = &quot;Grace&quot;, Age = 54 &#125;,    new Person &#123; Name = &quot;Henry&quot;, Age = 3 &#125;,    new Person &#123; Name = &quot;Ivy&quot;, Age = 30 &#125;,    new Person &#123; Name = &quot;Jack&quot;, Age = 27 &#125;,    new Person &#123; Name = &quot;Karen&quot;, Age = 35 &#125;,    new Person &#123; Name = &quot;Leo&quot;, Age = 48 &#125;,    new Person &#123; Name = &quot;Mia&quot;, Age = 22 &#125;,    new Person &#123; Name = &quot;Nina&quot;, Age = 37 &#125;,    new Person &#123; Name = &quot;Oscar&quot;, Age = 55 &#125;,    new Person &#123; Name = &quot;Paul&quot;, Age = 15 &#125;,    new Person &#123; Name = &quot;Quincy&quot;, Age = 42 &#125;,    new Person &#123; Name = &quot;Rita&quot;, Age = 36 &#125;,    new Person &#123; Name = &quot;Steve&quot;, Age = 25 &#125;,    new Person &#123; Name = &quot;Tina&quot;, Age = 41 &#125;&#125;;
+
+重複運算 - LINQ以下面範例為例：
+var enmerable = source.Where(r =&gt; r.Age &gt;= 18) ;var oldestAdult = enmerable.MaxBy(r =&gt; r.Age) ;var youngestAdult = enmerable.MinBy(r =&gt; r.Age) ;
+
+由於 Where() 是延遲執行運算子，因此在執行 MaxBy() 和 MinBy() 時，source 會被篩選兩次，造成不必要的運算浪費。改進方式如下：
+var adults = source.Where(r =&gt; r.Age &gt;= 18) .ToList() ;var oldestAdult = adults.MaxBy(r =&gt; r.Age) ;var youngestAdult = adults.MinBy(r =&gt; r.Age) ;
+
+透過先使用 ToList() 方法將符合條件的成人資料篩選出來，後續的 MaxBy() 和 MinBy() 就不會重複篩選。  
+重複運算 - foreach以下面範例為例：
+var enmerable = source.Where(r =&gt; r.Age &gt;= 18) ;foreach (var item in enmerable) &#123;    // Do something.&#125;foreach (var item in enmerable) &#123;    // Do something else.&#125;
+
+類似於上一個情境，不同之處在於這裡由 foreach 觸發。修正方式同樣是提前呼叫立即執行運算，避免後續的兩個 foreach 造成重複的 Where() 運算。
+重複運算 - 子查詢子查詢是容易被忽略的情境，以下範例：
+var enumerable = source.Where(r =&gt; r.Age &gt;= 18) ;var targetAges = new List&lt;int&gt; &#123; 40, 54, 23 &#125;;var result = targetAges    .Where(age =&gt;        enumerable.Any(s =&gt; s.Age == age)         &amp;&amp; enumerable.Any(s =&gt; (s.Age / 10)  &gt; 3) )     .ToList() ;
+
+由於兩次立即執行運算 Any() 被包含在子查詢中，容易忽略重複運算。解決方式如下：
+var list = source.Where(r =&gt; r.Age &gt;= 18) .ToList() ;var targetAges = new List&lt;int&gt; &#123; 40, 54, 23 &#125;;var result = targetAges    .Where(age =&gt;        list.Any(s =&gt; s.Age == age)         &amp;&amp; list.Any(s =&gt; (s.Age / 10)  &gt; 3) )     .ToList() ;
+
+重複運算 - 不洽當的客製方法參考以下客製方法：
+public static IEnumerable&lt;T&gt; Duplicate&lt;T&gt;(this IEnumerable&lt;T&gt; source) &#123;    foreach (var item in source)     &#123;        yield return item;    &#125;    foreach (var item in source)     &#123;        yield return item;    &#125;&#125;
+
+呼叫端如下：
+var enmerable = src    .Where(r =&gt; r.Age &gt;= 18)     .Duplicate()     .ToList() ;
+
+問題在於 Duplicate() 方法中包含了兩個 foreach。即使搭配了 yield return 使其為延遲執行運算，但當呼叫端執行時，Where() 方法會在 Duplicate() 中執行兩次。
+以這個範例來說，根本原因是 Duplicate()  方法的設計錯誤，應該改寫這個方法來解決問題，但如果無法修改 Duplicate() 方法，臨時解決方式如下：
+var enmerable = src    .Where(r =&gt; r.Age &gt;= 18)     // Workaround if we have no chance to correct Duplicate()     .ToList()     .Duplicate()     .ToList() ;
+
+重複運算 - 搭配外層迴圈或迭代器有時候我們會想要利用 Any() 的效果減少不必要的重複運算，但如果沒有仔細分析可能會適得其反，以下面程式碼為例：  
+IEnumerable&lt;int&gt; GetNumbers()&#123;    List&lt;int&gt; numbers = [1, 2, 3, 5, 6, 7, 8, 9]; // GetNumbersFromDatabase()    Console.WriteLine(&quot;GetNumbersFromDatabase() executed&quot;);    for (int i = 0; i &lt; numbers.Count; i++)    &#123;        Console.WriteLine($&quot;Yielding &#123;numbers[i]&#125;&quot;);        yield return numbers[i];    &#125;&#125;var outer = new List&lt;int&gt; &#123; 1, 2, 3 &#125;;var numbers = GetNumbers();//var numbers = GetNumbers().ToList();foreach (var n in outer)&#123;    if (numbers.Any(r =&gt; r % 2 == 0))    &#123;        Console.WriteLine($&quot;An even found&quot;);    &#125;&#125;
+
+首先，我們從 Case 1 可以看到試圖透過不先執行 ToList() 找出所有號碼，而是在 Any() 被呼叫時才去迭代，減少 Yielding 這邊的執行次數與成本，但卻重複執行了 GetNumbersFromDatabase() executed 的部分，當 GetNumbersFromDatabase() 成本遠高於 Yielding 的時候，整體的效能其實是更差的，輸入如下：
+GetNumbersFromDatabase() executedYielding 1Yielding 2An even foundGetNumbersFromDatabase() executedYielding 1Yielding 2An even foundGetNumbersFromDatabase() executedYielding 1Yielding 2An even found
+
+反之，Case 2 的部分，雖然看似執行了所有的 Yielding，但因為提早執行完 GetNumbers() 並得到所有結果，反而省下了 GetNumbersFromDatabase() 的高成本，輸出如下：
+GetNumbersFromDatabase() executedYielding 1Yielding 2Yielding 3Yielding 4Yielding 5Yielding 6Yielding 7Yielding 8Yielding 9An even foundAn even foundAn even found
+
+甚至我們可以更進一步思考，即使沒有 GetNumbersFromDatabase() 的消耗，只要外層 outer 的數量夠多，Case 2 的效能就可能會比 Case 1 好。
+小結其實誤用情境主要是重複迭代。但由於 LINQ 方法的組合與類似子查詢的語法結構，很多時候我們未察覺其中的重複迭代，進而無意間犯錯。
+結論理解 LINQ 的延遲執行機制有助於我們撰寫更高效的程式碼。透過注意可能的重複迭代情境，並適時使用立即執行運算子，可以避免不必要的效能損耗。
+參考Classification of standard query operators by manner of execution   
+ChatGPT
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>.NET</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>C# 中的閉包與陷阱</title>
+    <url>/content/20241006-closure-working-and-pitfalls.html</url>
+    <content><![CDATA[閉包（Closure）是 C# 中的一種常用特性，允許方法內部引用其外部作用域的變數，進而提高程式的靈活性。然而，如果對閉包及變數捕捉（Capture）機制的理解不夠深入，可能會導致難以預期的錯誤。本文將介紹閉包與變數捕捉機制，並展示常見的陷阱及解決方案。
+
+
+閉包與捕捉以實值型別的變數捕捉介紹閉包允許匿名方法、lambda 表達式或區域方法捕捉外部作用域的變數，即使在變數的作用域外，仍然可以引用並使用這些變數。
+public class Demo&#123;    public void Do()    &#123;        int i = 0;        Action&lt;string&gt; echo = input =&gt;        &#123;            i++;            $&quot;&#123;input&#125; - &#123;i&#125;&quot;.Dump();        &#125;;                // output &quot;a - 1&quot;        echo.Invoke(&quot;a&quot;);                i++;        // output &quot;2&quot;        i.Dump();                // output &quot;b - 3&quot;        echo.Invoke(&quot;b&quot;);    &#125;&#125;
+
+在這個例子中，變數 i 是在 Do() 方法的作用域中宣告的，但透過閉包的捕捉機制，該變數可以在 echo 這個委派方法中被使用，而且當 Do() 方法中對 i 進行修改時，這個改變也會反映到 echo 中。
+這背後的機制是編譯器的「顯示類別」（display class）。在編譯過程中，編譯器會自動生成一個輔助類別，將捕捉的變數作為該類別的欄位，且委派方法的內容也可能被捕捉進這個輔助類別中，即便這些變數是實值型別，它們也能跨越作用域進行共享。
+以下是使用反組譯工具觀察編譯後的程式碼，能幫助我們更好地理解閉包的工作方式：
+using System;using System.Runtime.CompilerServices;using RoslynPad.Runtime;public class Demo&#123;    [CompilerGenerated]    private sealed class &lt;&gt;c__DisplayClass0_0    &#123;        public int i;        [System.Runtime.CompilerServices.NullableContext(1)]        internal void &lt;Do&gt;b__0(string input)        &#123;            i++;            DefaultInterpolatedStringHandler val = default(DefaultInterpolatedStringHandler);            ((DefaultInterpolatedStringHandler)(ref val))..ctor(3, 2);            ((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted(input);            ((DefaultInterpolatedStringHandler)(ref val)).AppendLiteral(&quot; - &quot;);            ((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted&lt;int&gt;(i);            ObjectExtensions.Dump(((DefaultInterpolatedStringHandler)(ref val)).ToStringAndClear());        &#125;    &#125;    public void Do()    &#123;        &lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();        &lt;&gt;c__DisplayClass0_.i = 0;        Action&lt;string&gt; echo = new Action&lt;string&gt;(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0);        echo(&quot;a&quot;);        &lt;&gt;c__DisplayClass0_.i++;        ObjectExtensions.Dump(&lt;&gt;c__DisplayClass0_.i);        echo(&quot;b&quot;);    &#125;&#125;
+
+可以看到，變數 i 和委派方法 echo 都被捕捉進去了一個編譯器生成的類別（參考型別） &lt;&gt;c__DisplayClass0_0 中，這使得變數 i 可以在不同作用域之間共享。
+
+為什麼了解這個機制很重要？對於初階工程師來說，對實值型別與參考型別特性的理解還不夠深入，可能會因為閉包捕捉變數的方式而產生誤解。例如，將實值型別與參考型別混淆，誤以為 int 是參考型別。這也是為什麼我常在工作中強調，Debug 時最好先排除沒問題的部分並簡化程式來減少干擾因素，這樣才能更準確地找出問題的根本原因，且要試著證明找到的根本原因是真正的問題，否則可能會導致看似修好 Bug，卻得到錯誤的結論，甚至對基本概念產生錯誤認知。  
+
+參考型別變數的捕捉當捕捉的變數是參考型別時，閉包的行為是如何呢？讓我們看一個範例：
+public class Model&#123;    public int Number &#123; get; set; &#125;&#125;public class Demo&#123;    public void Do()    &#123;        Model model = new Model();        Action&lt;string&gt; echo = input =&gt;        &#123;            model.Number++;            $&quot;&#123;input&#125; - &#123;model.Number&#125;&quot;.Dump();;        &#125;;                // output &quot;a - 1&quot;        echo.Invoke(&quot;a&quot;);                model.Number++;        // output &quot;2&quot;        model.Number.Dump();                // output &quot;b - 3&quot;        echo.Invoke(&quot;b&quot;);    &#125;&#125;
+
+在這裡，model 是一個參考型別的變數。透過反組譯工具觀察，編譯器同樣會產生一個類別來捕捉這個參考型別變數：
+public class Demo&#123;	[CompilerGenerated]	private sealed class &lt;&gt;c__DisplayClass0_0	&#123;		public Model model;		[System.Runtime.CompilerServices.NullableContext(1)]		internal void &lt;Do&gt;b__0(string input)		&#123;			model.Number++;			DefaultInterpolatedStringHandler val = default(DefaultInterpolatedStringHandler);			((DefaultInterpolatedStringHandler)(ref val))..ctor(3, 2);			((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted(input);			((DefaultInterpolatedStringHandler)(ref val)).AppendLiteral(&quot; - &quot;);			((DefaultInterpolatedStringHandler)(ref val)).AppendFormatted&lt;int&gt;(model.Number);			ObjectExtensions.Dump(((DefaultInterpolatedStringHandler)(ref val)).ToStringAndClear());		&#125;	&#125;	public void Do()	&#123;		&lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();		&lt;&gt;c__DisplayClass0_.model = new Model();		Action&lt;string&gt; echo = new Action&lt;string&gt;(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0);		echo(&quot;a&quot;);		&lt;&gt;c__DisplayClass0_.model.Number++;		ObjectExtensions.Dump(&lt;&gt;c__DisplayClass0_.model.Number);		echo(&quot;b&quot;);	&#125;&#125;
+
+常見的閉包陷阱迴圈中的變數捕捉閉包常見的陷阱之一是迴圈中的變數捕捉，這可能會導致意外的行為：
+List&lt;Action&gt; actions = new List&lt;Action&gt;();for (int i = 0; i &lt; 5; i++)&#123;    actions.Add(() =&gt; Console.WriteLine(i));&#125;foreach (var action in actions)&#123;    action.Invoke();&#125;
+
+在這段程式碼中，所有輸出的結果都是 5，因為閉包捕捉的是變數 i 的引用，而非當下迴圈中的值。當迴圈結束時，i 的值已經變成了 5，因此每個閉包在執行時，都會使用同一個 i 的引用。
+解決方案是將迴圈變數的當前值複製到一個區域變數中：
+List&lt;Action&gt; actions = new List&lt;Action&gt;();for (int i = 0; i &lt; 5; i++)&#123;	int temp = i;    actions.Add(() =&gt; Console.WriteLine(temp));&#125;foreach (var action in actions)&#123;    action.Invoke();&#125;
+
+這樣，閉包捕捉的是區域變數 temp 的值，而不是變數 i 的引用。編譯後的程式碼顯示，這個區別導致了不同的行為。
+錯誤範例編譯後的程式碼：
+List&lt;Action&gt; actions = new List&lt;Action&gt;();&lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();&lt;&gt;c__DisplayClass0_.i = 0;while (&lt;&gt;c__DisplayClass0_.i &lt; 5)&#123;	actions.Add(new Action(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0));	&lt;&gt;c__DisplayClass0_.i++;&#125;foreach (Action action in actions)&#123;	action();&#125;
+
+正確範例編譯後的程式碼：
+List&lt;Action&gt; actions = new List&lt;Action&gt;();for (int i = 0; i &lt; 5; i++)&#123;	&lt;&gt;c__DisplayClass0_0 &lt;&gt;c__DisplayClass0_ = new &lt;&gt;c__DisplayClass0_0();	&lt;&gt;c__DisplayClass0_.temp = i;	actions.Add(new Action(&lt;&gt;c__DisplayClass0_.&lt;Do&gt;b__0));&#125;foreach (Action action in actions)&#123;	action();&#125;
+
+可以看到相較於原本錯誤範例中只建立一個物件實體，因為有 temp 的加入使得編譯後的程式碼會建立五個不同的物件，所以五個物件的 temp 值就是正確的 0 ~ 4。
+結論由於變數捕捉是編譯時期的語法糖，對其工作原理的誤解可能導致難以預期的錯誤。除了委派的參數捕捉外，所有能捕捉外部作用域變數的機制，都必須注意變數在不同作用域間的修改問題。雖然閉包與變數捕捉的錯誤表現形式有很多，但核心問題往往在於跨作用域對變數的不當修改。只要能避免這類操作，閉包通常不會造成問題。
+參考ChatGPT
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>Language Spec</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>C# 中迭代器的實現與列舉器</title>
+    <url>/content/20241130-iterator-and-enumerator-in-csharp.html</url>
+    <content><![CDATA[迭代器模式（Iterator Pattern）是一種常見的設計模式，相關實作和說明在網路上隨處可見。在 C# 中，這個模式是藉由列舉器（Enumerator）來實現的。除了直接操作列舉器，C# 還提供了多種語法糖使開發更加便捷。本篇文章將不再贅述迭代器模式的理論，而是聚焦於 C# 提供的介面與語法糖，詳細說明列舉器在 C# 中的實際應用。
+
+
+從 IEnumerable 與 IEnumerable&lt;T&gt; 介面開始在 C# 中，實現集合的遍歷功能主要透過實作 IEnumerable 或 IEnumerable&lt;T&gt; 介面來完成。IEnumerable 定義了一個 GetEnumerator() 方法，此方法會回傳一個列舉器，而列舉器負責實際的遍歷邏輯。從 官方文件 可以看到詳細內容。
+直接操作這些物件對於呼叫端來說非常繁瑣。而 C# 提供了一些語法糖來大幅降低操作上的複雜度。
+語法糖 foreach透過 foreach 簡化列舉器的操作很多工程師都沒意識到 foreach 其實是語法糖，下面會透過一段很簡單的程式碼與反組譯後的結果來說明 foreach 的真實樣貌。
+以下是原始程式碼：
+var names = new List&lt;string&gt; &#123; &quot;Ron&quot;, &quot;John&quot; &#125;;foreach (var name in names)&#123;	Console.WriteLine(name);&#125;
+
+這段程式碼看似簡單，但透過下面的反組譯結果顯示，實際執行的程式碼非常冗長。
+List&lt;string&gt; list = new List&lt;string&gt;();list.Add(&quot;Ron&quot;);list.Add(&quot;John&quot;);List&lt;string&gt; names = list;using (List&lt;string&gt;.Enumerator enumerator = names.GetEnumerator())&#123;	while (enumerator.MoveNext())	&#123;		string name = enumerator.Current;		Console.WriteLine(name);	&#125;&#125;
+
+可和 foreach 搭配使用的型別現在我們知道 foreach 會簡化對列舉器的操作，但哪些型別的物件可以和 foreach 搭配使用呢？ 根據上一段的範例，我們知道只要實作了 IEnumerable 或 IEnumerable&lt;T&gt; 介面的類型，就能與 foreach 搭配使用。
+但這個結論不完全涵蓋所有情境，事實上：  
+
+只要類型中定義了 GetEnumerator() 方法，即便沒有實作上述介面，仍然可以與 foreach 搭配使用。
+
+以下範例展示了這一情境：
+public class CustomCollection&#123;    private string[] items = &#123; &quot;Alice&quot;, &quot;Bob&quot;, &quot;Charlie&quot; &#125;;    public IEnumerator&lt;string&gt; GetEnumerator()    &#123;        return new CustomEnumerator(items);    &#125;    private class CustomEnumerator : IEnumerator&lt;string&gt;    &#123;        private string[] _items;        private int _position = -1;        public CustomEnumerator(string[] items)        &#123;            _items = items;        &#125;        public string Current        &#123;            get            &#123;                if (_position &lt; 0 || _position &gt;= _items.Length)                &#123;                    throw new InvalidOperationException();                &#125;                return _items[_position];            &#125;        &#125;        object IEnumerator.Current =&gt; Current;        public bool MoveNext()        &#123;            _position++;            if (DateTime.Now.DayOfWeek == DayOfWeek.Sunday &amp;&amp; _items[_position] == &quot;Charlie&quot;)            &#123;                return false; // 假設週日不回傳 &quot;Charlie&quot;            &#125;            return (_position &lt; _items.Length);        &#125;        public void Reset()        &#123;            _position = -1;        &#125;        public void Dispose() &#123; &#125;    &#125;&#125;public class Program&#123;    public static void Main()    &#123;        CustomCollection customCollection = new CustomCollection();        foreach (var item in customCollection)        &#123;            Console.WriteLine(item);        &#125;    &#125;&#125;
+
+這種基於約定來確認類型是否定義特定方法 (GetEnumerator()) 方法的設計風格我個人是很不喜歡的，以應用程式開發來說設計風格需要依賴開發團隊內部約定，在長期維護時很難管理。  
+到這邊我們已經了解如何利用 foreach 簡化列舉器的操作，但列舉器本身的實作仍然非常麻煩。下一節將介紹另一個語法糖來解決這個問題。
+語法糖 yield透過 yield 簡化列舉器的實作手動實作 IEnumerator 的過程往往會使程式碼變得冗長且不直觀。為了解決這個問題，C# 提供了 yield 關鍵字，用來簡化列舉器本身的實作。
+使用 yield return 可以讓我們一步步回傳集合中的元素，而 yield break 則可以用來終止迭代。編譯器會根據 yield 的使用自動產生像上一節介紹的 CustomEnumerator 那樣複雜的列舉器。
+以下是一個使用 yield 的範例：
+public class CustomCollection&#123;    private string[] items = &#123; &quot;Alice&quot;, &quot;Bob&quot;, &quot;Charlie&quot; &#125;;    public IEnumerator&lt;string&gt; GetEnumerator()    &#123;        foreach (var item in items)        &#123;            yield return item;        &#125;    &#125;&#125;public class Program&#123;    public static void Main()    &#123;        var customCollection = new CustomCollection();        foreach (var item in customCollection)        &#123;            Console.WriteLine(item);        &#125;    &#125;&#125;
+
+如果我們不需要自定義集合型別，甚至可以簡化成下面程式碼，事實上這是多數情境的用法：
+public class Program&#123;    public static IEnumerable&lt;string&gt; GetNames()    &#123;        yield return &quot;Alice&quot;;        yield return &quot;Bob&quot;;        if (DateTime.Now.DayOfWeek == DayOfWeek.Sunday)        &#123;            yield break; // 假設週日不回傳 &quot;Charlie&quot;        &#125;        yield return &quot;Charlie&quot;;    &#125;    public static void Main()    &#123;        foreach (var name in GetNames())        &#123;            Console.WriteLine(name);        &#125;    &#125;&#125;
+
+結論雖然 foreach 和 yield 等語法糖大幅簡化了我們對迭代器的操作與實作，但了解這些語法糖在編譯後所產生的實際程式碼，對深入掌握 C# 有很大的幫助。而這些深入的了解也能讓我們在除錯過程中避免許多誤解與疑惑。
+參考ChatGPT
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>Language Spec</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>LINQ 的 Method Syntax 和 Query Syntax 的比較</title>
+    <url>/content/20250114-linq-method-syntax-vs-query-syntax.html</url>
+    <content><![CDATA[LINQ 語法可以用 Method Syntax 和 Query Syntax 來表示，在應用上我通常會視情境決定如何使用與搭配，但一直沒有整理過選擇的依據。今天剛好有同事問到，就趁這個機會整理一下。
+
+
+Method SyntaxMethod Syntax 是 LINQ 中最常用的語法形式，語法範例如下：
+var query = customers    // GroupJoin + SelectMany for left join    .GroupJoin(        orders,        customer =&gt; customer.CustomerId,        order =&gt; order.CustomerId,        (customer, customerOrders) =&gt; new &#123; Customer = customer, Orders = customerOrders &#125;)    .SelectMany(        x =&gt; x.Orders.DefaultIfEmpty(),        (customerWithOrders, order) =&gt; new &#123; customerWithOrders.Customer, Order = order &#125;)    .WhereIf(r =&gt; r.Order.TotalAmount &gt; totalAmount, totalAmount.HasValue)    .GroupBy(        r =&gt; r.Customer.Name,        (key, group) =&gt; new        &#123;            CustomerName = key,            TotalOrderAmount = group.Sum(r =&gt; r.Order?.TotalAmount ?? 0),            Orders = group.Select(r =&gt; r.Order).ToList()        &#125;);
+
+適用情境
+需要搭配自定義的 LINQ 擴充方法時：例如上述範例中的 WhereIf()，或是 Paging(condition)… 等各種自定義的場景。
+需要使用 Method Syntax 才有提供的方法時：例如 AsNoTracking()、Include()、SelectMany()、Take()… 等。
+不需要處理複雜的 JOIN 操作時：雖然 Method Syntax 支援 JOIN，但相關方法參數複雜，尤其是處理 LEFT JOIN 時語法會變得很複雜。
+ORM 的 Entity Model 提供了關聯屬性時：如果可以透過 ORM（如 Entity Framework）的導覽屬性（Navigation Properties）直接取代 JOIN，Method Syntax 的語法會更簡潔。
+
+Query SyntaxQuery Syntax 語法更接近於傳統的 SQL 查詢語法，這種語法形式更直觀。語法範例如下：
+var query =     from customer in customers    // join + into + DefaultIfEmpty for Left join    join order in orders on customer.CustomerId equals order.CustomerId into customerOrders    from order in customerOrders.DefaultIfEmpty()    where order.TotalAmount &gt; totalAmount    group new &#123; Customer = customer, Order = order &#125; by customer.Name into grouped    select new    &#123;        CustomerName = grouped.Key,        TotalOrderAmount = grouped.Sum(r =&gt; r.Order?.TotalAmount ?? 0),        Orders = grouped.Select(r =&gt; r.Order).ToList()    &#125;;
+
+適用情境
+不需要搭配自定義 LINQ 擴充方法時：Query Syntax 本身不支援自定義擴充方法，若需要此功能則可能需要改用 Method Syntax，或和 Method Syntax 混合使用。
+需要處理複雜的 JOIN 操作時：Query Syntax 尤其在處理 JOIN（尤其是 LEFT JOIN）的語法上，比 Method Syntax 更簡潔直觀。
+無法以 ORM 的 Entity Model 關聯屬性處理關係時：當需要依據多個非主鍵&#x2F;外鍵欄位進行關聯操作時（如複雜的條件式關聯），Query Syntax 提供了更靈活的方式來表達這些查詢邏輯。
+
+結論兩種方法各有優缺與限制，且可以分開實作後再組合後混合使用，釐清各自的特性與優缺後適當選擇能讓程式碼更易懂且乾淨。
+參考ChatGPT
+]]></content>
+      <categories>
+        <category>C#</category>
+        <category>.NET</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>從面試角度看 C# 的實值型別與參考型別</title>
+    <url>/content/20250302-ref-value-for-interview.html</url>
+    <content><![CDATA[C# 的實值型別與參考型別雖然是入門主題，但實際上可以深入探討，涉及的範疇也相當廣泛。本文將從面試的角度切入，逐步深入說明相關差異與應用情境。
+
+
+實值型別與參考型別的差異這個問題可以從幾個面向探討。  
+賦值 (assignment) 與比較 (equality) 時的差異
+實值型別在賦值時會完整複製實例 (instance) 的內容，比較時也是比較完整的內容。
+參考型別在賦值時複製的是記憶體位址，比較時預設比較的是位址（除非有自行覆寫 Equals 或其他比較運算子來改變預設行為）。
+
+因此，實值型別變數所佔的記憶體大小取決於其內容本身；而參考型別變數則為固定大小，僅儲存參考位址。
+記憶體配置的差異
+實值型別通常都是儲存在堆疊 (stack) 中；參考型別則一定儲存在託管堆積 (managed heap) 中。
+當實值型別進行裝箱 (boxing) 時，其資料會被複製到堆積；拆箱 (unboxing) 時則會從堆積複製回堆疊。
+裝箱與拆箱會產生額外的執行成本，且裝箱會造成資料被複製到堆積中，進而增加 GC 的負擔。
+
+
+實值型別如果是參考型別的成員，其記憶體配置也會隨同參考型別一起存在堆積中。
+
+
+這裡的堆疊與堆積並不是資料結構上所說的 Stack 與 Heap，而是兩種不同的記憶體管理方式的名字，名稱只是借用了相關概念，而不是用相應的資料結構實作。
+
+生命週期的差異
+儲存在堆疊上的實值型別，其生命週期與所在作用域相同，而作用域通常是由 {} 括起來的程式區塊。
+儲存在堆積上的參考型別與實值型別，則由 .NET 的垃圾回收機制（GC）負責管理其生命週期。
+
+堆疊與堆積的效能差異
+儲存在堆疊中的實值型別，其生命週期極短，初始化時 push 而離開作用域就 pop，不受 GC 管理，因此不會增加 GC 壓力。
+堆積中的資料需要等待 GC 機制來回收，所以物件生命週期可能很長，亦即會佔用記憶體較長的時間。
+
+如何分辨實值型別和參考型別
+列舉 (enum) 和結構 (struct) 都是實值型別，除此之外的所有型別都是參考型別。
+
+
+參考 The System.ValueType type 更嚴格深入來說：在 C# 中，所有使用 struct 或 enum 宣告的型別，背後在 IL 層級都會繼承自 System.ValueType，而 System.ValueType 是 .NET 中判斷某型別是否為實值型別的依據。雖然在 C# 原始碼中不需要手動繼承 ValueType，但這個繼承關係會由編譯器自動加上。
+舉例來說，System.Int32 結構反組譯後可看到：.class public sequential ansi sealed serializable beforefieldinit System.Int32 extends [System.Runtime]System.ValueType
+
+設計型別時如何決定設計成實值型別或參考型別適合使用實值型別的情境：
+
+小型資料：由於實值型別賦值時是完整複製內容，因此不適合承載大型資料，一個實值型別的物件應該小於 16 bytes。
+
+適合使用參考型別的情境：  
+
+大型物件：大型物件設計成參考型別在重用時可以址傳遞參考而不用複製完整內容，降低記憶體使用。
+需要繼承時：實值型別無法被繼承。
+
+總結來說，實值型別適合頻繁操作的小型資料、臨時資料以及對效能&#x2F;記憶體要求極高的情境；而參考型別適合較複雜的大型資料結構、需要共享或長期存在的物件。
+題外話： 傳值 (pass by value) 與傳址 (pass by reference) 的差異這個題目常和實值型別與參考型別一起被問到，常見的誤解是以為參考型別作為參數傳遞時就是傳址。實際上不論型別是實值還是參考，C# 預設都是傳值，差別只在於複製的內容是什麼。
+傳值與傳址各自傳的是什麼
+傳值 (pass by value)：複製變數的內容傳入方法。
+實值型別變數的內容是資料本身，傳入的是資料的副本。
+參考型別變數的內容是指向堆積中物件的位址，傳入的是位址的副本，兩邊仍指向同一個物件。
+
+
+傳址 (pass by reference)：被呼叫端的參數是一個 reference variable，本身沒有值，refer to 呼叫端傳入的變數（即其 referent）；對該參數的讀寫等同對 referent 的讀寫，實值型別與參考型別皆適用。
+C# 中以 ref、out、ref readonly、in 關鍵字標示傳址。
+
+
+
+對外部變數的影響差異
+參考型別以傳值傳入時，方法內透過參數修改物件成員會反映到外部，因為兩邊指向同一個物件；但若在方法內重新指派 (reassign) 參數到另一個物件，外部變數不受影響，因為改動的只是副本中存的位址。
+以傳址傳入時，方法內的重新指派會直接反映到外部變數，因為對參數的寫入即為對其 referent（即呼叫端變數）的寫入。
+換句話說，傳值複製的是變數的內容（實值型別是值本身，參考型別是物件的位址）；傳址則讓被呼叫端的參數成為一個 reference variable，referent 為呼叫端傳入的變數，兩者層次不同。
+
+以程式碼與圖示對照兩者為了同時涵蓋實值與參考型別，先看一段範例程式碼：
+class Point &#123; public int X; &#125;void Caller()&#123;    int n = 5;    Point p = new Point &#123; X = 5 &#125;;    // 傳入 n 的內容 5    // 傳入 p 的內容 0x1000，0x1000 是 Point 物件所在的位置    ByValue(n, p);    // 傳入 n 的位置 0x2000，0x2000 位置的內容是 5    // 傳入 p 的位置 0x2004，0x2004 位置的內容是 0x1000，0x1000 是 Point 物件所在的位置    ByRef(ref n, ref p);&#125;void ByValue(int m, Point obj)&#123;    // 寫入 10 到 m 的位置 0x3000，呼叫端 n 的位置 0x2000 內容仍是 5    m = 10;    // 透過 obj 的內容 0x1000 定位到 Point 物件改 X，呼叫端 p 的內容也是 0x1000，故可見變更    obj.X = 99;    // 寫入新物件位置到 obj 的位置 0x3004，呼叫端 p 的位置 0x2004 內容仍是 0x1000    obj = new Point();&#125;void ByRef(ref int m, ref Point obj)&#123;    // m 是 reference variable，referent 為呼叫端 n（位置 0x2000），寫入 10 即寫入 n，0x2000 內容由 5 變 10    m = 10;    // obj 是 reference variable，referent 為呼叫端 p（位置 0x2004），寫入新物件位置即寫入 p，0x2004 內容由 0x1000 變新物件位置    obj = new Point();&#125;
+
+圖中 stack 上每個變數畫成一個 cell（左側為變數名，cell 內為其值或位址，右側為該 cell 的記憶體位址）。Heap 上的物件單獨繪出，當 stack cell 內容為位址時用箭頭指向對應的 heap 物件。
+ByValue：呼叫端與被呼叫端各自擁有獨立的儲存位置
+      Stack                                       Heap      ┌──────────┐  n → │    5     │ 0x2000      ├──────────┤  p → │  0x1000  │ 0x2004 ──┐      ├──────────┤          │              ┌──────────┐  m → │    5     │ 0x3000   ├─────────────►│  X = 5   │ 0x1000      ├──────────┤          │              └──────────┘obj → │  0x1000  │ 0x3004 ──┘      └──────────┘函式內執行：  m = 10              → 寫入 0x3000，0x2000 內容仍是 5  obj.X = 99          → 透過 0x1000 改物件，0x2004 內容仍是 0x1000，呼叫端可見變更  obj = new Point()   → 寫入 0x3004，0x2004 內容仍是 0x1000
+
+ByRef：被呼叫端的參數是 reference variable，本身沒有值，referent 為呼叫端對應的變數
+      Stack                                       Heap      ┌──────────┐ ◄── m   (referent: n)  n → │    5     │ 0x2000      ├──────────┤ ◄── obj (referent: p)  p → │  0x1000  │ 0x2004 ──────────────────────►┌──────────┐      └──────────┘                               │  X = 5   │ 0x1000                                                 └──────────┘函式內執行：  m = 10              → 寫入 m 即寫入 referent n（位置 0x2000），內容由 5 變 10  obj = new Point()   → 寫入 obj 即寫入 referent p（位置 0x2004），內容由 0x1000 變新物件位置
+
+
+可能有人會和我有相同的疑惑：範例中 obj = new Point() 不該是改寫參數所存的位址嗎？這是誤以為 ref 參數是存著別人位址的獨立變數。C# 文件對 reference parameter 的描述 為：
+A parameter that’s passed by reference is a reference variable. It doesn’t have its own value. Instead, it refers to a different variable called its referent.
+obj 沒有自己的值，它的 referent 就是呼叫端的 p；對 obj 寫入即為對 p 寫入。
+
+結論C# 中實值型別與參考型別的差異，是面試常見題目。雖然許多人可以簡略回答出基本差異，但深入理解記憶體配置、生命週期與效能影響，有助於在實務與面試中展現更紮實的底層知識。
+參考ChatGPT  
+Claude Code  
+The System.ValueType type  
+ref (C# Reference)  
+Reference parameters (C# reference - Method parameters)
 ]]></content>
       <categories>
         <category>C#</category>
@@ -4266,95 +4384,56 @@ BlogDemo.DecoupleRxNET
       </categories>
   </entry>
   <entry>
-    <title>從面試角度看 C# 的實值型別與參考型別</title>
-    <url>/content/20250302-ref-value-for-interview.html</url>
-    <content><![CDATA[C# 的實值型別與參考型別雖然是入門主題，但實際上可以深入探討，涉及的範疇也相當廣泛。本文將從面試的角度切入，逐步深入說明相關差異與應用情境。
+    <title>建構子注入的潛在效能風險</title>
+    <url>/content/20260125-ctor-injection-risk.html</url>
+    <content><![CDATA[在 .NET Core 做 DI 時，大多習慣用建構子注入（Constructor Injection）。但如果依賴的 implementation factory 裡面藏著高成本的初始化，就可能在注入服務時初始化非必要的高成本依賴，進而造成效能問題。這篇整理問題成因與幾個可行的解法。
 
 
-實值型別與參考型別的差異這個問題可以從幾個面向探討。  
-賦值 (assignment) 與比較 (equality) 時的差異
-實值型別在賦值時會完整複製實例 (instance) 的內容，比較時也是比較完整的內容。
-參考型別在賦值時複製的是記憶體位址，比較時預設比較的是位址（除非有自行覆寫 Equals 或其他比較運算子來改變預設行為）。
+問題描述假設有個 MyService 依賴資料庫套件 IDbClient，而 IDbClient 的初始化非常耗能（例如建立連線）。而 MyService 有兩個方法，一個是依賴 IDbClient 但不常觸發的方法，另一個是無依賴但頻繁觸發的方法：  
+public class Startup&#123;    public void ConfigureServices(IServiceCollection services)    &#123;        services.AddScoped&lt;IDbClient&gt;(sp =&gt;        &#123;            var client = new ActualDbClient(&quot;connection string&quot;);            // High-cost operation            client.OpenConnection();            return client;        &#125;);        services.AddScoped&lt;MyService&gt;();    &#125;&#125;public class MyService&#123;    private readonly IDbClient _dbClient;    public MyService(IDbClient dbClient)    &#123;        _dbClient = dbClient;    &#125;    // Low frequency; depends on IDbClient    public string GetDataFromDb() =&gt; _dbClient.Query(&quot;SELECT * FROM Table&quot;);    // High frequency; no dependency on IDbClient    public int Calculate(int a, int b) =&gt; a + b;&#125;
 
-因此，實值型別變數所佔的記憶體大小取決於其內容本身；而參考型別變數則為固定大小，僅儲存參考位址。
-記憶體配置的差異
-實值型別通常都是儲存在堆疊 (stack) 中；參考型別則一定儲存在託管堆積 (managed heap) 中。
-當實值型別進行裝箱 (boxing) 時，其資料會被複製到堆積；拆箱 (unboxing) 時則會從堆積複製回堆疊。
-裝箱與拆箱會產生額外的執行成本，且裝箱會造成資料被複製到堆積中，進而增加 GC 的負擔。
+當 MyService 是 Transient 或 Scoped，每次解析 MyService 都會觸發 IDbClient 初始化。若平常多半只會叫到低成本的 Calculate()，卻也被迫初始化高成本的 IDbClient，就會白白浪費效能。  
+解決方案方案一：注入IServiceProvider 隨需取用（依賴不透明）public class MyService&#123;    private readonly IServiceProvider _serviceProvider;    public MyService(IServiceProvider serviceProvider)    &#123;        _serviceProvider = serviceProvider;    &#125;    public string GetDataFromDb()    &#123;        var dbClient = _serviceProvider.GetRequiredService&lt;IDbClient&gt;();        return dbClient.Query(&quot;SELECT * FROM Table&quot;);    &#125;    public int Calculate(int a, int b) =&gt; a + b;&#125;
 
+這做法類似 Service Locator Pattern，雖然這常被視為 Anti-Pattern，但 .NET 把它封裝成 IServiceProvider 介面，顧慮少了不少。但由於不在建構子明列依賴，會導致專案風格不一致，以及依賴不透明。
+方案二：根據依賴拆分 Service（分類混亂風險）public class MyCalculationService&#123;    public int Calculate(int a, int b) =&gt; a + b;&#125;public class MyDbService&#123;    private readonly IDbClient _dbClient;    public MyDbService(IDbClient dbClient)    &#123;        _dbClient = dbClient;    &#125;    public string GetDataFromDb() =&gt; _dbClient.Query(&quot;SELECT * FROM Table&quot;);&#125;
 
-實值型別如果是參考型別的成員，其記憶體配置也會隨同參考型別一起存在堆積中。
+這是把原本的 MyService 根據依賴拆成兩支獨立 Service。雖然可行但久了可能分類標準愈分愈亂（有時看功能、有時看依賴），對長期維護不好。
+方案三：輕量化 Implementation Factory (最推薦）核心思路是讓 implementation factory 保持輕量，把耗能的初始化延後到真的要用時才做。
+public class Startup&#123;    public void ConfigureServices(IServiceCollection services)    &#123;        services.AddScoped&lt;IDbClient&gt;(sp =&gt;        &#123;            var client = new ActualDbClient(&quot;connection string&quot;);            // Avoid expensive initialization here            // client.OpenConnection();            return client;        &#125;);        services.AddScoped&lt;MyService&gt;();    &#125;&#125;
 
-
-這裡的堆疊與堆積並不是資料結構上所說的 Stack 與 Heap，而是兩種不同的記憶體管理方式的名字，名稱只是借用了相關概念，而不是用相應的資料結構實作。
-
-生命週期的差異
-儲存在堆疊上的實值型別，其生命週期與所在作用域相同，而作用域通常是由 {} 括起來的程式區塊。
-儲存在堆積上的參考型別與實值型別，則由 .NET 的垃圾回收機制（GC）負責管理其生命週期。
-
-堆疊與堆積的效能差異
-儲存在堆疊中的實值型別，其生命週期極短，初始化時 push 而離開作用域就 pop，不受 GC 管理，因此不會增加 GC 壓力。
-堆積中的資料需要等待 GC 機制來回收，所以物件生命週期可能很長，亦即會佔用記憶體較長的時間。
-
-如何分辨實值型別和參考型別
-列舉 (enum) 和結構 (struct) 都是實值型別，除此之外的所有型別都是參考型別。
-
-
-參考 The System.ValueType type 更嚴格深入來說：在 C# 中，所有使用 struct 或 enum 宣告的型別，背後在 IL 層級都會繼承自 System.ValueType，而 System.ValueType 是 .NET 中判斷某型別是否為實值型別的依據。雖然在 C# 原始碼中不需要手動繼承 ValueType，但這個繼承關係會由編譯器自動加上。
-舉例來說，System.Int32 結構反組譯後可看到：.class public sequential ansi sealed serializable beforefieldinit System.Int32 extends [System.Runtime]System.ValueType
-
-設計型別時如何決定設計成實值型別或參考型別適合使用實值型別的情境：
-
-小型資料：由於實值型別賦值時是完整複製內容，因此不適合承載大型資料，一個實值型別的物件應該小於 16 bytes。
-
-適合使用參考型別的情境：  
-
-大型物件：大型物件設計成參考型別在重用時可以址傳遞參考而不用複製完整內容，降低記憶體使用。
-需要繼承時：實值型別無法被繼承。
-
-總結來說，實值型別適合頻繁操作的小型資料、臨時資料以及對效能&#x2F;記憶體要求極高的情境；而參考型別適合較複雜的大型資料結構、需要共享或長期存在的物件。
-題外話： 傳值 (pass by value) 與傳址 (pass by reference) 的差異這個題目常和實值型別與參考型別一起被問到，常見的誤解是以為參考型別作為參數傳遞時就是傳址。實際上不論型別是實值還是參考，C# 預設都是傳值，差別只在於複製的內容是什麼。
-傳值與傳址各自傳的是什麼
-傳值 (pass by value)：複製變數的內容傳入方法。
-實值型別變數的內容是資料本身，傳入的是資料的副本。
-參考型別變數的內容是指向堆積中物件的位址，傳入的是位址的副本，兩邊仍指向同一個物件。
-
-
-傳址 (pass by reference)：被呼叫端的參數是一個 reference variable，本身沒有值，refer to 呼叫端傳入的變數（即其 referent）；對該參數的讀寫等同對 referent 的讀寫，實值型別與參考型別皆適用。
-C# 中以 ref、out、ref readonly、in 關鍵字標示傳址。
+這個方案從根本上解決問題，讓 Implementation Factory 的執行保持輕量，真正耗能的初始化延遲到實際需要時才進行。這樣即使 MyService 被頻繁建立，也不會觸發高成本的初始化操作。
+結論建構子注入是 .NET Core DI 的慣例做法，但當依賴的初始化成本較高時，需要特別注意是否會造成不必要的效能浪費。三種解決方案各有優缺：
 
 
 
-對外部變數的影響差異
-參考型別以傳值傳入時，方法內透過參數修改物件成員會反映到外部，因為兩邊指向同一個物件；但若在方法內重新指派 (reassign) 參數到另一個物件，外部變數不受影響，因為改動的只是副本中存的位址。
-以傳址傳入時，方法內的重新指派會直接反映到外部變數，因為對參數的寫入即為對其 referent（即呼叫端變數）的寫入。
-換句話說，傳值複製的是變數的內容（實值型別是值本身，參考型別是物件的位址）；傳址則讓被呼叫端的參數成為一個 reference variable，referent 為呼叫端傳入的變數，兩者層次不同。
-
-以程式碼與圖示對照兩者為了同時涵蓋實值與參考型別，先看一段範例程式碼：
-class Point &#123; public int X; &#125;void Caller()&#123;    int n = 5;    Point p = new Point &#123; X = 5 &#125;;    // 傳入 n 的內容 5    // 傳入 p 的內容 0x1000，0x1000 是 Point 物件所在的位置    ByValue(n, p);    // 傳入 n 的位置 0x2000，0x2000 位置的內容是 5    // 傳入 p 的位置 0x2004，0x2004 位置的內容是 0x1000，0x1000 是 Point 物件所在的位置    ByRef(ref n, ref p);&#125;void ByValue(int m, Point obj)&#123;    // 寫入 10 到 m 的位置 0x3000，呼叫端 n 的位置 0x2000 內容仍是 5    m = 10;    // 透過 obj 的內容 0x1000 定位到 Point 物件改 X，呼叫端 p 的內容也是 0x1000，故可見變更    obj.X = 99;    // 寫入新物件位置到 obj 的位置 0x3004，呼叫端 p 的位置 0x2004 內容仍是 0x1000    obj = new Point();&#125;void ByRef(ref int m, ref Point obj)&#123;    // m 是 reference variable，referent 為呼叫端 n（位置 0x2000），寫入 10 即寫入 n，0x2000 內容由 5 變 10    m = 10;    // obj 是 reference variable，referent 為呼叫端 p（位置 0x2004），寫入新物件位置即寫入 p，0x2004 內容由 0x1000 變新物件位置    obj = new Point();&#125;
-
-圖中 stack 上每個變數畫成一個 cell（左側為變數名，cell 內為其值或位址，右側為該 cell 的記憶體位址）。Heap 上的物件單獨繪出，當 stack cell 內容為位址時用箭頭指向對應的 heap 物件。
-ByValue：呼叫端與被呼叫端各自擁有獨立的儲存位置
-      Stack                                       Heap      ┌──────────┐  n → │    5     │ 0x2000      ├──────────┤  p → │  0x1000  │ 0x2004 ──┐      ├──────────┤          │              ┌──────────┐  m → │    5     │ 0x3000   ├─────────────►│  X = 5   │ 0x1000      ├──────────┤          │              └──────────┘obj → │  0x1000  │ 0x3004 ──┘      └──────────┘函式內執行：  m = 10              → 寫入 0x3000，0x2000 內容仍是 5  obj.X = 99          → 透過 0x1000 改物件，0x2004 內容仍是 0x1000，呼叫端可見變更  obj = new Point()   → 寫入 0x3004，0x2004 內容仍是 0x1000
-
-ByRef：被呼叫端的參數是 reference variable，本身沒有值，referent 為呼叫端對應的變數
-      Stack                                       Heap      ┌──────────┐ ◄── m   (referent: n)  n → │    5     │ 0x2000      ├──────────┤ ◄── obj (referent: p)  p → │  0x1000  │ 0x2004 ──────────────────────►┌──────────┐      └──────────┘                               │  X = 5   │ 0x1000                                                 └──────────┘函式內執行：  m = 10              → 寫入 m 即寫入 referent n（位置 0x2000），內容由 5 變 10  obj = new Point()   → 寫入 obj 即寫入 referent p（位置 0x2004），內容由 0x1000 變新物件位置
+方案
+優點
+缺點
 
 
-可能有人會和我有相同的疑惑：範例中 obj = new Point() 不該是改寫參數所存的位址嗎？這是誤以為 ref 參數是存著別人位址的獨立變數。C# 文件對 reference parameter 的描述 為：
-A parameter that’s passed by reference is a reference variable. It doesn’t have its own value. Instead, it refers to a different variable called its referent.
-obj 沒有自己的值，它的 referent 就是呼叫端的 p；對 obj 寫入即為對 p 寫入。
 
-結論C# 中實值型別與參考型別的差異，是面試常見題目。雖然許多人可以簡略回答出基本差異，但深入理解記憶體配置、生命週期與效能影響，有助於在實務與面試中展現更紮實的底層知識。
-參考ChatGPT  
-Claude Code  
-The System.ValueType type  
-ref (C# Reference)  
-Reference parameters (C# reference - Method parameters)
+注入 IServiceProvider
+實作簡單
+依賴不透明，風格不一致
+
+
+拆分 Service
+職責明確
+分類標準混亂，維護困難
+
+
+輕量 Implementation Factory
+從根本解決，維持慣例
+如果套件不支援，就要換套件或另外設計來避開問題
+
+
+建議優先採用方案三，從根本上確保 Implementation Factory 是輕量的操作。若真的無法達成，再考慮方案一或方案二作為特殊場景下的替代方案。
+參考實務經驗。
 ]]></content>
       <categories>
         <category>C#</category>
-        <category>Language Spec</category>
+        <category>.NET Core</category>
       </categories>
   </entry>
   <entry>
@@ -4391,82 +4470,32 @@ Nullable&lt;T&gt;
       </categories>
   </entry>
   <entry>
-    <title>C# 語言特性更新 - C# 8</title>
-    <url>/content/20240324-whats-new-in-csharp-8.html</url>
-    <content><![CDATA[C# 各版本新特性摘要，包含自己的想法與實務上的偏好。
+    <title>Reusable XML Documentation Comments</title>
+    <url>//en/content/20240122-reuseable-xml-documentation-comments.html</url>
+    <content><![CDATA[When working on C# projects, we often use XML documentation comments to describe types and members. Besides improving maintainability, these comments can also be turned into API documentation automatically by tooling.
+But comments need maintaining too. Overloaded methods run into a recurring problem: a group of overloads usually share very similar comments, and editing them one by one makes it easy to end up with lots of subtle inconsistencies between overloads. It also makes maintaining the comments more tedious and fiddly.
+The official XML documentation comments documentation is thorough, so this article won’t cover those details. Instead it focuses on ways to reuse comments.
 
 
-唯讀成員 (Readonly members)允許在結構 (struct) 成員上單獨使用 readonly 修飾詞。其中有一些精細的限制，違反的話會有 Warning 或因而無法編譯，所以不用刻意去記。
-預設介面方法 (Default interface methods)介面中可以有預設實作方法，打破以前介面無法實作的限制。主要的優點是讓 API 開發者可以在後續版本上加上新的介面方法而不會造成破壞性變更 (Breakin Changes)，算是方便但是預設介面方法有很多限制，並不是表面上的 “介面中的方法可以有實作內容” 這麼單純，這個之後再另外發文探討。而這個特性除了方便外，也會讓介面和抽象方法之間的界線更為模糊，這時候設計的時候就應該更從物件導向設計的角度來決定兩者的使用時機，而不單單只是看語言特性的差異。  
-擴大模式比對的應用 (More patterns in more places)模式比對從 C# 8 後更新的非常迅速，五花八門琳瑯滿目的很多，如果不是要看變更歷程的話，推薦直接看完整教學：
+&lt;inheritdoc&gt;First is the &lt;inheritdoc&gt; tag, which is one of the more commonly used options. Here is an example:
+public class FluentUriBuilder&#123;    /// &lt;summary&gt;    /// Create &lt;see cref=&quot;FluentUriBuilder&quot;/&gt;.    /// &lt;/summary&gt;    /// &lt;returns&gt;Created &lt;see cref=&quot;FluentUriBuilder&quot;/&gt;.&lt;/returns&gt;    public static FluentUriBuilder Create()    &#123;        return new FluentUriBuilder();    &#125;    /// &lt;summary&gt;    /// &lt;inheritdoc cref=&quot;Create()&quot;/&gt; With passed &lt;paramref name=&quot;uri&quot;/&gt;.    /// &lt;/summary&gt;    /// &lt;param name=&quot;uri&quot;&gt;Uri.&lt;/param&gt;    /// &lt;returns&gt;Created &lt;see cref=&quot;FluentUriBuilder&quot;/&gt;.&lt;/returns&gt;    public static FluentUriBuilder Create(Uri uri)    &#123;        return new FluentUriBuilder(uri);    &#125;&#125;
 
-Pattern matching overview  
-Patterns
+You can see that the parameterless Create() method has a comment line Create &lt;see cref=&quot;FluentUriBuilder&quot;/&gt;.. The other overload should use the same comment as its base and may want to add a description specific to that overload. This is exactly where &lt;inheritdoc cref=&quot;Create()&quot;/&gt; comes in: it “inherits” the comment from the parameterless method and lets you append extra notes.
+This approach has some drawbacks, though. First, once you have many overloads the comments fill up with inheritance statements, which hurts readability. Second, deciding which overload’s comment should serve as the base can easily become inconsistent. Both drawbacks meaningfully reduce the maintainability of the comments.
+Overall: usable, but the maintainability is on the weaker side.
+&lt;include&gt;The same code snippet becomes the following:
+public class FluentUriBuilder&#123;    /// &lt;summary&gt;    /// &lt;include file=&#x27;Properties/SharedComments.xml&#x27; path=&#x27;SharedComments/Method[@name=&quot;FluentUriBuilder.Create&quot;]&#x27;/&gt;    /// &lt;/summary&gt;    /// &lt;returns&gt;Created &lt;see cref=&quot;FluentUriBuilder&quot;/&gt;.&lt;/returns&gt;    public static FluentUriBuilder Create()    &#123;        return new FluentUriBuilder();    &#125;    /// &lt;summary&gt;    /// &lt;include file=&#x27;Properties/SharedComments.xml&#x27; path=&#x27;SharedComments/Method[@name=&quot;FluentUriBuilder.Create&quot;]&#x27;/&gt;    /// With passed &lt;paramref name=&quot;uri&quot;/&gt;.    /// &lt;/summary&gt;    /// &lt;param name=&quot;uri&quot;&gt;Uri.&lt;/param&gt;    /// &lt;returns&gt;Created &lt;see cref=&quot;FluentUriBuilder&quot;/&gt;.&lt;/returns&gt;    public static FluentUriBuilder Create(Uri uri)    &#123;        return new FluentUriBuilder(uri);    &#125;&#125;
 
-switch 運算式 (Switch expressions)讓 switch 語句更精簡，如下範例：
-public enum Color&#123;    Red,    Green,    Blue,    Yellow&#125;public string GetColorHex(Color color)&#123;    return color switch    &#123;        Color.Red =&gt; &quot;#FF0000&quot;,        Color.Green =&gt; &quot;#00FF00&quot;,        Color.Blue =&gt; &quot;#0000FF&quot;,        Color.Yellow =&gt; &quot;#FFFF00&quot;,		// Default        _ =&gt; throw new ArgumentOutOfRangeException(nameof(color), color, null)    &#125;;&#125;
+This approach pulls the shared comments out into a separate XML file stored under Properties, like so:
+&lt;SharedComments&gt;  &lt;Method name=&quot;FluentUriBuilder.Create&quot;&gt;    Create &lt;see cref=&quot;FluentUriBuilder&quot;/&gt;.  &lt;/Method&gt;&lt;/SharedComments&gt;
 
-這不只是語法外觀的改變，switch 區塊的主體也變成了運算式 (Expression)，而不是以前的陳述式 (Statement)。
-屬性模式 (Property patterns)、Tuple 模式 (Tuple patterns)、位置模式 (Positional patterns)雖然命名上是 Property patterns，但他的意思不是在 Property 上使用模式比對，而是使用模式比對時可以針對目標型別的屬性來比對。大概就是用一堆符號來表達對屬性的型別、值範圍等判斷，主訴是程式碼的簡潔。  
-Tuple 模式和位置模式依此類推。
-using 宣告 (Using declarations)不同於以往的
-using (var foo = new Foo())&#123;    // Somthing to do&#125;
-
-而改用
-using var foo = new Foo();// Somthing to do
-
-差別在於以往我們要將 using 區塊另外框起來，常常需要處理區塊內宣告的參數在區塊外無法使用的問題，不難但很雜，且經常被迫要把宣告與賦值分開，程式碼就比較亂，差異如下：
-var v1;using (var foo = new Foo())&#123;    v1 = foo.GetV1();&#125;var v2 = v1 * 2;
-
-using var foo = new Foo();// Place only code related to &quot;foo&quot; in this scope to make it disposed ASAP.var v1 = foo.GetV1();var v2 = v1 * 2;
-
-如上範例註解所示，在新的語法中我們不用關心區塊，區塊範圍會在編譯時期決定，但相對的就是要注意 using 宣告的變數應該盡早使用，避免在中間放其他無關程式碼造成實際的 using 區塊太大。
-靜態區域函式 (Static local functions)靜態區域函式能讓我們的區域函式不捕捉外層的變數，但這部分是透過 Warning CS8421 來達到的。  
-區域函式的變數捕捉特性會產生關注點發散到外層方法的副作用，又因為預設會自動捕捉外層的變數導致平常開發時很難確保所需資訊都由參數列提供而不是透過變數捕捉，靜態區域函式的特點可以有效避免這個困擾。
-ref struct 可實作 IDisposable (Disposable ref structs)就字面上的意思，同時也適用 readonly ref struct。
-可為 Null 的參考型別 (Nullable reference types)參考型別本來就可以是 Null，這個特性使得參考型別編譯時被視為不可為 Null，並由編譯器分析是否可能誤用使其值為 null。看起來是在空值判斷這個議題上，透過強制規範迫使開發者嚴格檢視空值情境，如果在已有嚴格規範的專案上使用有錦上添花的效果，但如果現有專案規範與品質不夠或開發習慣不嚴謹，啟用這個特性幫助不大，甚至適得其反讓程式碼風格更不一致。  
-非同步資料流 (Asynchronous streams)雖然名字有 streams 字眼，但他和 Stream 型別無關，是提供非同步迭代的一種特性。 
-如下方範例程式，有幾個關鍵：
-
-async 方法
-回傳 IAsyncEnumerable&lt;T&gt;
-呼叫端迭代時需要在前面加 await 關鍵字，不限定使用 foreach 的情境，在自己操作迭代器的情境也適用如 await using var enumerator = numberGenerator.GetAsyncEnumerator();。
-
-using System;using System.Collections.Generic;using System.Threading.Tasks;class Program&#123;    static async Task Main(string[] args)    &#123;        await foreach (var number in GenerateNumbersAsync(5))        &#123;            Console.WriteLine(number);        &#125;    &#125;    static async IAsyncEnumerable&lt;int&gt; GenerateNumbersAsync(int count)    &#123;        for (int i = 0; i &lt; count; i++)        &#123;            await Task.Delay(1000);            yield return i;        &#125;    &#125;&#125;
-
-上面範例每秒都能回傳一個結果，但以前通常只能等到 GenerateNumbersAsync() 完成再一次回傳如下：
-static async Task&lt;IEnumerable&lt;int&gt;&gt; GenerateNumbersAsync(int count)&#123;    var numbers = new List&lt;int&gt;();    for (int i = 0; i &lt; count; i++)    &#123;        await Task.Delay(1000);        numbers.Add(i);    &#125;    return numbers;&#125;// Doesn&#x27;t work, returns `IEnumerable&lt;Task&lt;int&gt;&gt;` also doesn&#x27;t work.// static async Task&lt;IEnumerable&lt;int&gt;&gt; GenerateNumbersAsync(int count)// &#123;//     for (int i = 0; i &lt; count; i++)//     &#123;//         await Task.Delay(1000);//         yield return i;//     &#125;// &#125;
-
-而根據 ChatGPT 的範例，不使用這個特性要每秒都能回傳一個結果的話，程式碼就會像下面這樣難以閱讀：
-using System;using System.Threading.Tasks;class Program&#123;    static async Task Main(string[] args)    &#123;        await GenerateNumbersAsync(5, async number =&gt;        &#123;            Console.WriteLine(number);            await Task.Delay(1000);        &#125;);    &#125;    static async Task GenerateNumbersAsync(int count, Func&lt;int, Task&gt; processNumber)    &#123;        for (int i = 0; i &lt; count; i++)        &#123;            await processNumber(i);        &#125;    &#125;&#125;
-
-IAsyncDisposable (Asynchronous disposable)如字面上的非同步 dispose，上面的非同步資料流中提到的 IAsyncEnumerable&lt;T&gt; 就繼承自 IAsyncDisposable。
-索引和範圍 (Indices and ranges)用更簡潔的語法表達索引和範圍，提供兩個新的型別 System.Index 和 System.Range，並透過 ^ (倒數) 和 .. (到) 符號來使用。 要注意的是第一個是 0，但倒數第一個是 ^1 。  
-歸納一下規則：
-
-^n 是倒數第 n 個 (即 sequence[sequence.Length - n] 的概念)。
-x..y 是索引 x (包含) 到索引 y (不包含)，省略 x 代表從頭開始。省略 y 代表到底為止。 x 和 y 可以是 ^m 和 ^n 這樣表示。 索引 x 必須小於或等於索引 y，而 ^m 和 ^n 推論成 x 和 y 後亦同。
-
-範例如下：
-string str = &quot;This is a book.&quot;;Index first = 0;Index firstFromEnd = ^1;str[first].Dump(); // Tstr[firstFromEnd].Dump(); // .str[0].Dump(); // Tstr[^1].Dump(); // .Range range = 10..14;Range rangeFromEnd = ^5..^1;str[range].Dump(); // bookstr[rangeFromEnd].Dump(); // bookstr[10..14].Dump(); // bookstr[^5..^1].Dump(); // bookstr[5..^8].Dump(); // isstr[^10..7].Dump(); // isstr[..7].Dump(); // This isstr[10..].Dump(); // book.str[0..^0].Dump(); // This is a book.str[..].Dump(); // This is a book.
-
-雖然正向和倒數可以混用，但不要濫用不然可讀性也會差。
-??= (Null-coalescing assignment)範例：
-message ??= &quot;Default Message&quot;;
-
-同義於
-if (message == null)&#123;    message = &quot;Default Message&quot;;&#125;
-
-非託管結構型別 (Unmanaged constructed types)如果結構只包含非託管型別的屬性時，該結構也是非託管型別。  
-巢狀運算式中的 Stackalloc (Stackalloc in nested expressions)如果 stackalloc 運算式的結果是 Span&lt;T&gt; 或 ReadOnlySpan&lt;T&gt; 就可以不用另外指派給另外一個變數，如下範例：
-Span&lt;int&gt; numbers = stackalloc[] &#123; 1, 2, 3, 4, 5, 6 &#125;;// In earlier version:// Span&lt;int&gt; searchNumbers = stackalloc[] &#123; 2, 4, 6, 8 &#125;;// var idx = numbers.IndexOfAny(searchNumbers);// Now:var idx = numbers.IndexOfAny(stackalloc[] &#123; 2, 4, 6, 8 &#125;);
-
-擴充內插逐字字串 (Enhancement of interpolated verbatim strings)可支援 $@&quot;...&quot; 和 @$&quot;...&quot;，順序不會造成編譯錯誤。
-參考What’s new in C# 8.0 (原文件已經被刪除，這是 Archive 網站的存檔)
+The advantage is that it avoids the confusion caused by &lt;inheritdoc&gt; “inheriting” comments back and forth between methods. The trade-off is that it requires an extra comments file, and in terms of readability it’s about on par with &lt;inheritdoc&gt;.
+ConclusionXML documentation comments are simple, but they actually come with a whole variety of tags that let us maintain the API comments as a natural part of maintaining the code. This can be a huge help for automatically generated API docs, minimizing the extra cost and risk of maintaining documentation separately. Because comments aren’t protected by the compiler, it’s hard to notice when they break; making good use of XML documentation comments makes it easier to keep comments high quality.
+ReferencesXML documentation comments
 ]]></content>
       <categories>
         <category>C#</category>
-        <category>Language Spec</category>
+        <category>.NET</category>
       </categories>
   </entry>
   <entry>
@@ -4477,6 +4506,16 @@ Span&lt;int&gt; numbers = stackalloc[] &#123; 1, 2, 3, 4, 5, 6 &#125;;// In earl
   <entry>
     <title>categories</title>
     <url>/categories/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
+  <entry>
+    <title>categories</title>
+    <url>/en/categories/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
+  <entry>
+    <title>tags</title>
+    <url>/en/tags/index.html</url>
     <content><![CDATA[]]></content>
   </entry>
 </search>
