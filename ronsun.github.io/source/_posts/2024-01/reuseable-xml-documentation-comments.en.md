@@ -3,7 +3,6 @@ title: Reusable XML Documentation Comments
 date: 2024-01-22 23:52:49
 lang: en
 permalink: en/content/20240122-reuseable-xml-documentation-comments.html
-translated_from: /content/20240122-reuseable-xml-documentation-comments.html
 categories:
 - C#
 - NET

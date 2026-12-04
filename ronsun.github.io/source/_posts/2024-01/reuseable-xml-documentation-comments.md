@@ -1,7 +1,6 @@
 ---
 title: 可重用的 XML 文件註解
 date: 2024-01-22 23:52:49
-translated_to: /en/content/20240122-reuseable-xml-documentation-comments.html
 categories:
 - C#
 - NET

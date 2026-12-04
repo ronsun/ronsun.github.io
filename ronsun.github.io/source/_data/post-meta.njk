@@ -1,20 +1,9 @@
-{#
-  Bilingual language switch button, rendered inside .post-meta.
-  Shows only on posts that declare a counterpart via front-matter:
-    - Chinese post (translated_to)   -> link to the English version
-    - English post (translated_from) -> link to the Chinese version
-  Uses `page` (not `post`) so it appears only on the single-post view,
-  never in the index/archive listings.
-#}
-{%- if page.translated_to or page.translated_from %}
+{# Link to the other language on translated posts (single-post view only, since
+   it reads `page`); page.alternates is set by scripts/bilingual.js #}
+{%- if page.alternates %}
+  {%- set to_en = page.alternates.current == 'zh' %}
   <span class="post-meta-item post-meta-lang">
-    <span class="post-meta-item-icon">
-      <i class="fa fa-language"></i>
-    </span>
-    {%- if page.translated_to %}
-      <a href="{{ url_for(page.translated_to) }}" rel="alternate" hreflang="en">English</a>
-    {%- else %}
-      <a href="{{ url_for(page.translated_from) }}" rel="alternate" hreflang="zh-Hant">中文</a>
-    {%- endif %}
+    <span class="post-meta-item-icon"><i class="fa fa-language"></i></span>
+    <a href="{{ url_for(page.alternates.en if to_en else page.alternates.zh) }}" rel="alternate" hreflang="{{ 'en' if to_en else 'zh-Hant' }}">{{ 'English' if to_en else '中文' }}</a>
   </span>
 {%- endif %}

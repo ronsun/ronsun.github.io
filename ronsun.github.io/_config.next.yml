@@ -4,11 +4,8 @@
 cache:
   enable: true
 
-# Bilingual (zh-Hant <-> en) support.
-# head:     injects rel="alternate" hreflang tags for SEO.
-# postMeta: injects the in-page language switch button.
-# Both are driven only by per-post front-matter (translated_to / translated_from),
-# so posts without those fields are completely unaffected.
+# Bilingual support (see scripts/bilingual.js): hreflang tags and the
+# language switch link on posts that have a translation.
 custom_file_path:
   head: source/_data/head.njk
   postMeta: source/_data/post-meta.njk
